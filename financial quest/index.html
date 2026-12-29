@@ -343,6 +343,154 @@
     .stars { font-size: 2.2rem; letter-spacing: 6px; margin: 4px 0; }
     .best-line { font-size: 0.8rem; color: #5b6e84; font-weight: 800; margin-top: 10px; }
 
+    /* ================= MAIN MENU ================= */
+    button {
+      touch-action: manipulation;
+    }
+
+    #hud.menu-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .menu-card {
+      padding: 18px 22px 18px;
+      width: min(100%, 460px);
+    }
+
+    .menu-subtitle {
+      display: inline-block;
+      background: #ffe066;
+      color: var(--navy);
+      border: 2.5px solid var(--navy);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    #menuHeroCanvas {
+      display: block;
+      width: 220px;
+      height: 122px;
+      max-width: 100%;
+      margin: 4px auto 8px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #b8ecff 0%, #eafbff 68%, #63d46a 68%, #47b552 100%);
+      border: 3.5px solid var(--navy);
+      box-shadow: inset 0 -4px 0 rgba(32, 50, 74, 0.14);
+    }
+
+    .menu-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 8px;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .menu-btn {
+      width: 100%;
+      min-height: 48px;
+      margin: 0;
+      padding: 11px 14px;
+      font-size: 1rem;
+      white-space: nowrap;
+    }
+
+    .menu-btn.play-main {
+      min-height: 54px;
+      font-size: 1.2rem;
+    }
+
+    .menu-btn.purple {
+      background: linear-gradient(180deg, #b99aff 0%, #8e63f0 100%);
+      color: #fff;
+    }
+
+    .menu-btn.sound-on {
+      background: linear-gradient(180deg, #7be6ff 0%, #2eb7e5 100%);
+      color: var(--navy);
+    }
+
+    .menu-btn.sound-off {
+      background: linear-gradient(180deg, #dce5ef 0%, #b7c6d6 100%);
+      color: var(--navy);
+    }
+
+    .big-btn:hover { filter: brightness(1.05); }
+    .big-btn:focus-visible, .round-btn:focus-visible, .level-card:focus-visible {
+      outline: 4px solid #ffca28;
+      outline-offset: 2px;
+    }
+
+    /* ================= LEVEL SELECT CARDS ================= */
+    .level-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 14px;
+    }
+
+    .level-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 20px;
+      border: 3.5px solid var(--navy);
+      color: var(--navy);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(32, 50, 74, 0.25);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .level-card:hover { filter: brightness(1.04); }
+    .level-card:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(32, 50, 74, 0.25); }
+    .level-card.w1 { background: linear-gradient(90deg, #dff9e4 0%, #b8f0ff 100%); }
+    .level-card.w2 { background: linear-gradient(90deg, #ffe7c2 0%, #ffd29d 100%); }
+    .level-card.w3 { background: linear-gradient(90deg, #ece0ff 0%, #ffd7e7 100%); }
+
+    .level-card .lv-icon { font-size: 2rem; flex-shrink: 0; }
+    .level-card .lv-info { flex: 1; }
+    .level-card .lv-name { font-size: 1.02rem; font-weight: 900; }
+    .level-card .lv-meta { font-size: 0.78rem; font-weight: 800; color: #364d68; margin-top: 2px; }
+    .level-card .lv-go {
+      background: #fff;
+      border: 2.5px solid var(--navy);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .about-list {
+      text-align: left;
+      background: #fff;
+      border: 2.5px solid #cbd8e6;
+      border-radius: 18px;
+      padding: 12px 16px;
+      margin: 10px 0 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      line-height: 1.5;
+      color: #364d68;
+    }
+    .about-list div { margin-bottom: 5px; }
+    .about-list div:last-child { margin-bottom: 0; }
+
     /* Mobile tweaks */
     @media (max-width: 640px) {
       #hud { top: 8px; left: 8px; right: 8px; gap: 5px; }
@@ -350,6 +498,9 @@
       .goal-bar { width: 62px; }
       .round-btn { width: 34px; height: 34px; font-size: 0.95rem; border-width: 2.5px; }
       .legend { grid-template-columns: 1fr; }
+      .menu-card { padding: 14px 16px 16px; }
+      #menuHeroCanvas { width: 190px; height: 108px; }
+      .menu-btn { font-size: 0.92rem; padding: 10px 10px; min-height: 46px; }
       #jumpBtn { padding: 13px 20px; font-size: 1rem; right: 12px; bottom: 14px; }
     }
   </style>
@@ -359,7 +510,7 @@
     <canvas id="gameCanvas" aria-label="Financial Quest cartoon money-saving adventure"></canvas>
 
     <!-- HUD -->
-    <div id="hud">
+    <div id="hud" class="menu-hidden">
       <div class="hud-group">
         <div class="pill level" id="hudLevel">🌳 World 1</div>
         <div class="pill wallet" id="hudWallet" title="Money in your Wallet (drop it in a Piggy Bank to keep it safe!)">💵 $0</div>
@@ -372,8 +523,8 @@
           <span id="hudGoalPct">0%</span>
         </div>
         <div class="pill hearts" id="hudHearts">❤️❤️❤️</div>
-        <button class="round-btn" id="btnPause" title="Pause">⏸️</button>
-        <button class="round-btn" id="btnMute" title="Toggle Sound">🔊</button>
+        <button class="round-btn" id="btnPause" type="button" title="Pause" aria-label="Pause">⏸️</button>
+        <button class="round-btn" id="btnMute" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
       </div>
     </div>
 
@@ -381,22 +532,100 @@
     <div id="tipBubble"></div>
 
     <!-- Friendly Mobile / One-Tap Jump Button -->
-    <button id="jumpBtn" aria-label="Jump">⬆️ JUMP</button>
+    <button id="jumpBtn" type="button" aria-label="Jump">⬆️ JUMP</button>
 
-    <!-- TITLE SCREEN -->
-    <div class="overlay open" id="titleOverlay">
-      <div class="card">
-        <div style="font-size:2.8rem;line-height:1;">🐷💰🌈</div>
-        <h1>Money-Saving Quest</h1>
-        <p>Run, jump &amp; collect coins and currency notes! Put them into <strong>Savings Banks</strong> to keep them safe and earn bonus interest.</p>
-        <div class="legend">
-          <div class="legend-item"><span class="emo">🪙💵</span><span><strong>Collect</strong> coins &amp; notes for your Wallet!</span></div>
-          <div class="legend-item"><span class="emo">🐷</span><span><strong>Savings Bank</strong> locks cash safe +10% bonus!</span></div>
-          <div class="legend-item"><span class="emo">🏷️💣</span><span><strong>Jump Over</strong> SALE tags &amp; surprise bills!</span></div>
-          <div class="legend-item"><span class="emo">🛡️</span><span><strong>Shield</strong> protects your Wallet once!</span></div>
+    <!-- MAIN MENU OVERLAY -->
+    <div class="overlay open" id="titleOverlay" role="dialog" aria-label="Main Menu">
+      <div class="card menu-card">
+        <span class="menu-subtitle">🌈 Money-Saving Adventure</span>
+        <h1>Financial Quest</h1>
+        <canvas id="menuHeroCanvas" width="440" height="244" aria-label="Friendly waving hero character"></canvas>
+        <div class="menu-actions">
+          <button class="big-btn green menu-btn play-main" id="btnPlay" type="button">▶️ Play Game</button>
+          <div class="menu-grid">
+            <button class="big-btn blue menu-btn" id="btnHowTo" type="button">❓ How to Play</button>
+            <button class="big-btn gold menu-btn" id="btnLevels" type="button">🗺️ Levels</button>
+            <button class="big-btn purple menu-btn" id="btnAbout" type="button">ℹ️ About</button>
+            <button class="big-btn sound-on menu-btn" id="btnSoundMenu" type="button" aria-pressed="true">🔊 Sound: ON</button>
+          </div>
         </div>
-        <button class="big-btn green" id="btnPlay">▶️ PLAY ADVENTURE</button>
-        <div class="best-line" id="bestLine">Tap / Click or press <strong>SPACE / UP</strong> to Jump (Double Jump in mid-air!)</div>
+        <div class="best-line" id="bestLine">Save coins &amp; notes in Piggy Banks to win!</div>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY OVERLAY -->
+    <div class="overlay" id="howToOverlay" role="dialog" aria-label="How to Play">
+      <div class="card">
+        <div style="font-size:2.2rem;line-height:1;">❓🎮</div>
+        <h2>How to Play</h2>
+        <p>Run across each colourful world, grab money, jump over silly spending traps, and bank your cash safely!</p>
+        <div class="legend">
+          <div class="legend-item"><span class="emo">🪙💵</span><span><strong>Coins &amp; Notes</strong> add cash to your Wallet!</span></div>
+          <div class="legend-item"><span class="emo">🐷</span><span><strong>Savings Bank</strong> saves cash +10% bonus!</span></div>
+          <div class="legend-item"><span class="emo">🏷️💣</span><span><strong>SALE / BILL / FEE</strong> — jump right over them!</span></div>
+          <div class="legend-item"><span class="emo">🛡️</span><span><strong>Shield</strong> blocks 1 surprise expense!</span></div>
+        </div>
+        <div class="about-list">
+          <div>🖥️ <strong>Desktop:</strong> Press <strong>Space</strong>, <strong>↑ Up</strong>, or <strong>W</strong> to Jump (press twice for Double Jump!). Use <strong>← / →</strong> to adjust speed and <strong>P</strong> to pause.</div>
+          <div>📱 <strong>Mobile:</strong> Tap anywhere on the screen or tap the big yellow <strong>JUMP</strong> button!</div>
+        </div>
+        <div class="menu-grid">
+          <button class="big-btn blue menu-btn" id="btnBackHowTo" type="button">⬅️ Back</button>
+          <button class="big-btn green menu-btn" id="btnPlayHowTo" type="button">▶️ Play Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVELS SELECT OVERLAY -->
+    <div class="overlay" id="levelsOverlay" role="dialog" aria-label="Choose Level">
+      <div class="card">
+        <div style="font-size:2.2rem;line-height:1;">🗺️🌈</div>
+        <h2>Choose a Level</h2>
+        <p>Pick any adventure world to start your money-saving quest!</p>
+        <div class="level-list">
+          <button class="level-card w1" data-level="0" type="button">
+            <span class="lv-icon">🌳</span>
+            <span class="lv-info">
+              <div class="lv-name">World 1: Sunny Meadow</div>
+              <div class="lv-meta">Easy • Goal: 🚲 Shiny Bicycle ($180)</div>
+            </span>
+            <span class="lv-go">Play ▶</span>
+          </button>
+          <button class="level-card w2" data-level="1" type="button">
+            <span class="lv-icon">🍂</span>
+            <span class="lv-info">
+              <div class="lv-name">World 2: Maple Town</div>
+              <div class="lv-meta">Medium • Goal: 💻 Study Laptop ($420)</div>
+            </span>
+            <span class="lv-go">Play ▶</span>
+          </button>
+          <button class="level-card w3" data-level="2" type="button">
+            <span class="lv-icon">🏰</span>
+            <span class="lv-info">
+              <div class="lv-name">World 3: Rainbow Castle</div>
+              <div class="lv-meta">Challenge • Goal: 👑 Savings Crown ($720)</div>
+            </span>
+            <span class="lv-go">Play ▶</span>
+          </button>
+        </div>
+        <button class="big-btn blue menu-btn" id="btnBackLevels" type="button">⬅️ Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- ABOUT OVERLAY -->
+    <div class="overlay" id="aboutOverlay" role="dialog" aria-label="About Financial Quest">
+      <div class="card">
+        <div style="font-size:2.2rem;line-height:1;">ℹ️🐷</div>
+        <h2>About Financial Quest</h2>
+        <p>A fun, colourful 2D adventure designed to teach kids and beginners smart money-saving habits!</p>
+        <div class="about-list">
+          <div>💰 <strong>Saving First:</strong> Cash inside a Piggy Bank stays 100% safe from surprise bills.</div>
+          <div>🌱 <strong>Bonus Interest:</strong> Every deposit earns an extra <strong>+10%</strong> bonus reward!</div>
+          <div>🏷️ <strong>Smart Choices:</strong> Jumping over <em>SALE!</em> tags shows how skipping impulse buys helps you reach big goals faster.</div>
+          <div>🛡️ <strong>Safety Nets:</strong> Bubble Shields teach why emergency protection matters.</div>
+          <div>🔒 <strong>Kid-Friendly:</strong> Runs completely offline in your browser—no ads, no logins, no paid APIs!</div>
+        </div>
+        <button class="big-btn blue menu-btn" id="btnBackAbout" type="button">⬅️ Back to Menu</button>
       </div>
     </div>
 
@@ -412,7 +641,7 @@
           <div class="stat-box"><div class="lbl">Coins Caught</div><div class="num" style="color:#c98a00;" id="lvlCoins">0</div></div>
         </div>
         <div class="quiz-box" id="lvlQuiz"></div>
-        <button class="big-btn gold" id="btnNextWorld">Next World ➡️</button>
+        <button class="big-btn gold" id="btnNextWorld" type="button">Next World ➡️</button>
       </div>
     </div>
 
@@ -422,8 +651,11 @@
         <div style="font-size:2.5rem;">⏸️</div>
         <h2>Game Paused</h2>
         <p>Take a breather! Your saved money is safe in the bank.</p>
-        <button class="big-btn green" id="btnResume">▶️ Keep Playing</button><br/>
-        <button class="big-btn blue" id="btnRestartPause" style="font-size:0.95rem;padding:10px 22px;">🔄 Start Over</button>
+        <div class="menu-actions">
+          <button class="big-btn green menu-btn" id="btnResume" type="button">▶️ Keep Playing</button>
+          <button class="big-btn blue menu-btn" id="btnRestartPause" type="button">🔄 Start Over</button>
+          <button class="big-btn gold menu-btn" id="btnMenuPause" type="button">🏠 Main Menu</button>
+        </div>
       </div>
     </div>
 
@@ -439,7 +671,10 @@
           <div class="stat-box"><div class="lbl">Interest Bonus</div><div class="num" style="color:#1f9d55;" id="endBonus">$0</div></div>
           <div class="stat-box"><div class="lbl">Best Ever</div><div class="num" style="color:#2075b8;" id="endBest">$0</div></div>
         </div>
-        <button class="big-btn green" id="btnPlayAgain">🔄 Play Again!</button>
+        <div class="menu-grid">
+          <button class="big-btn blue menu-btn" id="btnMenuEnd" type="button">🏠 Main Menu</button>
+          <button class="big-btn green menu-btn" id="btnPlayAgain" type="button">🔄 Play Again!</button>
+        </div>
       </div>
     </div>
   </div>
@@ -851,7 +1086,7 @@
 
       const keys = {};
       window.addEventListener('keydown', e => {
-        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        if (state.mode === 'play' && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
           e.preventDefault();
         }
         if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && !keys[e.code]) {
@@ -859,6 +1094,13 @@
         }
         if (e.code === 'KeyP' && (state.mode === 'play' || state.mode === 'pause')) {
           togglePause();
+        }
+        if (e.code === 'Escape') {
+          if (state.mode === 'menu-sub') {
+            showMainMenu();
+          } else if (state.mode === 'play' || state.mode === 'pause') {
+            togglePause();
+          }
         }
         keys[e.code] = true;
       });
@@ -1654,22 +1896,301 @@
       }
 
       /* ======================================================================
+       * 7B. ANIMATED FRIENDLY HERO ON MAIN MENU
+       * ====================================================================== */
+      const menuCanvas = document.getElementById('menuHeroCanvas');
+      const mctx = menuCanvas ? menuCanvas.getContext('2d') : null;
+
+      function mRoundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      }
+
+      function drawMenuHero(time) {
+        if (!mctx || state.mode !== 'title') return;
+        const W = menuCanvas.width;
+        const H = menuCanvas.height;
+        mctx.clearRect(0, 0, W, H);
+
+        // Soft decorative clouds & sparkles
+        mctx.fillStyle = 'rgba(255,255,255,0.88)';
+        const cx = 66 + Math.sin(time * 0.8) * 10;
+        mctx.beginPath();
+        mctx.arc(cx, 54, 18, 0, Math.PI * 2);
+        mctx.arc(cx + 22, 46, 22, 0, Math.PI * 2);
+        mctx.arc(cx + 44, 56, 17, 0, Math.PI * 2);
+        mctx.fill();
+
+        const cx2 = 340 + Math.cos(time * 0.7) * 8;
+        mctx.beginPath();
+        mctx.arc(cx2, 48, 16, 0, Math.PI * 2);
+        mctx.arc(cx2 + 20, 42, 20, 0, Math.PI * 2);
+        mctx.arc(cx2 + 40, 50, 15, 0, Math.PI * 2);
+        mctx.fill();
+
+        // Spinning floating coins
+        const coinSpots = [
+          { x: 96, y: 122, ph: 0, s: 1 },
+          { x: 356, y: 98, ph: 1.4, s: 0.9 },
+          { x: 248, y: 58, ph: 2.3, s: 0.8 }
+        ];
+        for (const cs of coinSpots) {
+          const cy = cs.y + Math.sin(time * 3.5 + cs.ph) * 7;
+          const sp = Math.abs(Math.cos(time * 3 + cs.ph)) * 0.4 + 0.6;
+          mctx.save();
+          mctx.translate(cs.x, cy);
+          mctx.scale(sp * cs.s, cs.s);
+          mctx.fillStyle = '#ffd43b';
+          mctx.strokeStyle = INK;
+          mctx.lineWidth = 4;
+          mctx.beginPath();
+          mctx.arc(0, 0, 19, 0, Math.PI * 2);
+          mctx.fill();
+          mctx.stroke();
+          mctx.fillStyle = '#f59f00';
+          mctx.beginPath();
+          mctx.arc(0, 0, 12, 0, Math.PI * 2);
+          mctx.fill();
+          mctx.fillStyle = '#fff9db';
+          mctx.font = '900 18px "Trebuchet MS", sans-serif';
+          mctx.textAlign = 'center';
+          mctx.textBaseline = 'middle';
+          mctx.fillText('$', 0, 1);
+          mctx.restore();
+        }
+
+        // Cute smiling Piggy Bank companion on right
+        const pbob = Math.sin(time * 3.2 + 0.6) * 4;
+        mctx.save();
+        mctx.translate(310, 198 + pbob);
+        mctx.strokeStyle = INK;
+        mctx.lineWidth = 4.5;
+        // Shadow
+        mctx.fillStyle = 'rgba(20,40,30,0.22)';
+        mctx.beginPath();
+        mctx.ellipse(0, 8 - pbob, 46, 10, 0, 0, Math.PI * 2);
+        mctx.fill();
+        // Feet
+        mctx.fillStyle = '#ff6b9e';
+        mRoundRect(mctx, -28, -12, 16, 16, 5); mctx.fill(); mctx.stroke();
+        mRoundRect(mctx, 12, -12, 16, 16, 5); mctx.fill(); mctx.stroke();
+        // Body
+        mctx.fillStyle = '#ff85b3';
+        mctx.beginPath();
+        mctx.ellipse(0, -34, 42, 31, 0, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.stroke();
+        // Ear
+        mctx.beginPath();
+        mctx.moveTo(-26, -58); mctx.lineTo(-34, -74); mctx.lineTo(-14, -64); mctx.closePath();
+        mctx.fill(); mctx.stroke();
+        // Snout
+        mctx.fillStyle = '#ff5c96';
+        mctx.beginPath();
+        mctx.ellipse(-38, -32, 12, 9, 0, 0, Math.PI * 2);
+        mctx.fill(); mctx.stroke();
+        // Eye & blush
+        mctx.fillStyle = INK;
+        mctx.beginPath();
+        mctx.arc(-20, -44, 4, 0, Math.PI * 2);
+        mctx.fill();
+        // Coin slot
+        mctx.fillStyle = INK;
+        mRoundRect(mctx, -12, -62, 24, 6, 3); mctx.fill();
+        mctx.restore();
+
+        // Friendly Waving Player Character (center-left)
+        const bounce = Math.abs(Math.sin(time * 3.4)) * 7;
+        const blink = Math.sin(time * 1.9) > 0.96;
+        const wave = Math.sin(time * 8) * 0.45;
+        mctx.save();
+        mctx.translate(168, 206);
+        // Shadow
+        mctx.fillStyle = 'rgba(20,40,30,0.22)';
+        mctx.beginPath();
+        mctx.ellipse(0, 6, 38, 10, 0, 0, Math.PI * 2);
+        mctx.fill();
+
+        mctx.translate(0, -bounce);
+        mctx.strokeStyle = INK;
+        mctx.lineWidth = 5;
+
+        // Legs
+        mctx.fillStyle = '#2563eb';
+        mRoundRect(mctx, -22, -32, 18, 34, 8); mctx.fill(); mctx.stroke();
+        mRoundRect(mctx, 5, -32, 18, 34, 8); mctx.fill(); mctx.stroke();
+        // Cute shoes
+        mctx.fillStyle = '#ff5d5d';
+        mRoundRect(mctx, -25, -8, 24, 14, 7); mctx.fill(); mctx.stroke();
+        mRoundRect(mctx, 4, -8, 24, 14, 7); mctx.fill(); mctx.stroke();
+
+        // Mini piggy backpack peeking out
+        mctx.fillStyle = '#ff6b9e';
+        mRoundRect(mctx, -44, -82, 26, 40, 12); mctx.fill(); mctx.stroke();
+
+        // Waving right arm
+        mctx.save();
+        mctx.translate(28, -74);
+        mctx.rotate(-0.85 + wave);
+        mctx.fillStyle = '#ffca28';
+        mRoundRect(mctx, -8, -42, 18, 44, 9); mctx.fill(); mctx.stroke();
+        mctx.fillStyle = '#ffdbba';
+        mctx.beginPath();
+        mctx.arc(1, -46, 11, 0, Math.PI * 2);
+        mctx.fill(); mctx.stroke();
+        mctx.restore();
+
+        // Left arm holding a cute green $25 note!
+        mctx.save();
+        mctx.translate(-26, -66);
+        mctx.rotate(0.35);
+        mctx.fillStyle = '#ffca28';
+        mRoundRect(mctx, -9, 0, 18, 34, 8); mctx.fill(); mctx.stroke();
+        mctx.fillStyle = '#4ee087';
+        mRoundRect(mctx, -24, 24, 42, 24, 5); mctx.fill(); mctx.stroke();
+        mctx.fillStyle = INK;
+        mctx.font = '900 13px "Trebuchet MS", sans-serif';
+        mctx.textAlign = 'center';
+        mctx.textBaseline = 'middle';
+        mctx.fillText('$25', -3, 36);
+        mctx.restore();
+
+        // Cheerful yellow hoodie torso
+        mctx.fillStyle = '#ffca28';
+        mRoundRect(mctx, -29, -86, 58, 56, 18); mctx.fill(); mctx.stroke();
+        // Little star badge on hoodie
+        mctx.fillStyle = '#fff5b8';
+        mctx.beginPath();
+        mctx.arc(0, -58, 10, 0, Math.PI * 2);
+        mctx.fill();
+
+        // Head
+        mctx.fillStyle = '#ffdbba';
+        mctx.beginPath();
+        mctx.arc(0, -112, 32, 0, Math.PI * 2);
+        mctx.fill(); mctx.stroke();
+
+        // Cute red cap
+        mctx.fillStyle = '#ff5d5d';
+        mctx.beginPath();
+        mctx.arc(0, -118, 32, Math.PI, 0);
+        mctx.closePath();
+        mctx.fill(); mctx.stroke();
+        mRoundRect(mctx, -4, -124, 42, 11, 5); mctx.fill(); mctx.stroke();
+
+        // Eyes (with friendly blink!)
+        mctx.fillStyle = INK;
+        if (blink) {
+          mctx.beginPath();
+          mctx.moveTo(-16, -108); mctx.lineTo(-6, -108);
+          mctx.moveTo(6, -108); mctx.lineTo(16, -108);
+          mctx.stroke();
+        } else {
+          mctx.beginPath();
+          mctx.arc(-11, -108, 4.8, 0, Math.PI * 2);
+          mctx.arc(11, -108, 4.8, 0, Math.PI * 2);
+          mctx.fill();
+          mctx.fillStyle = '#fff';
+          mctx.beginPath();
+          mctx.arc(-9.5, -110, 1.8, 0, Math.PI * 2);
+          mctx.arc(12.5, -110, 1.8, 0, Math.PI * 2);
+          mctx.fill();
+        }
+        // Rosy cheeks
+        mctx.fillStyle = 'rgba(255, 107, 158, 0.55)';
+        mctx.beginPath();
+        mctx.arc(-20, -98, 6, 0, Math.PI * 2);
+        mctx.arc(20, -98, 6, 0, Math.PI * 2);
+        mctx.fill();
+        // Big happy smile
+        mctx.beginPath();
+        mctx.arc(0, -101, 10, 0.15, Math.PI - 0.15);
+        mctx.stroke();
+
+        mctx.restore();
+      }
+
+      /* ======================================================================
        * 8. MODALS & GAME FLOW
        * ====================================================================== */
-      function startGame() {
+      const OVERLAY_IDS = ['titleOverlay', 'howToOverlay', 'levelsOverlay', 'aboutOverlay', 'levelOverlay', 'pauseOverlay', 'endOverlay'];
+
+      function hideAllOverlays() {
+        for (const id of OVERLAY_IDS) {
+          document.getElementById(id).classList.remove('open');
+        }
+      }
+
+      function syncSoundButtons() {
+        const hudMute = document.getElementById('btnMute');
+        const menuSound = document.getElementById('btnSoundMenu');
+        if (Sound.muted) {
+          hudMute.textContent = '🔇';
+          hudMute.setAttribute('aria-label', 'Sound Off');
+          menuSound.textContent = '🔇 Sound: OFF';
+          menuSound.classList.remove('sound-on');
+          menuSound.classList.add('sound-off');
+          menuSound.setAttribute('aria-pressed', 'false');
+        } else {
+          hudMute.textContent = '🔊';
+          hudMute.setAttribute('aria-label', 'Sound On');
+          menuSound.textContent = '🔊 Sound: ON';
+          menuSound.classList.add('sound-on');
+          menuSound.classList.remove('sound-off');
+          menuSound.setAttribute('aria-pressed', 'true');
+        }
+      }
+
+      function toggleSound() {
+        Sound.muted = !Sound.muted;
+        syncSoundButtons();
+        if (!Sound.muted) {
+          Sound.ensure();
+          Sound.coin();
+        }
+      }
+
+      function showMainMenu() {
+        hideAllOverlays();
+        state.mode = 'title';
+        document.getElementById('titleOverlay').classList.add('open');
+        document.getElementById('hud').classList.add('menu-hidden');
+        document.getElementById('tipBubble').classList.remove('show');
+        buildLevel(0);
+        updateHUD();
+        const bestSaved = loadBest();
+        if (bestSaved > 0) {
+          document.getElementById('bestLine').innerHTML =
+            `🏆 Best Saved: <strong>$${bestSaved}</strong> • Ready for another quest?`;
+        }
+      }
+
+      function openMenuSub(overlayId) {
+        Sound.ensure();
+        Sound.coin();
+        hideAllOverlays();
+        state.mode = 'menu-sub';
+        document.getElementById(overlayId).classList.add('open');
+      }
+
+      function startGame(worldIdx = 0) {
         Sound.ensure();
         Sound.bank();
         state.bank = 0;
         state.totalBonus = 0;
         state.totalCoins = 0;
         state.hearts = 3;
-        document.getElementById('titleOverlay').classList.remove('open');
-        document.getElementById('endOverlay').classList.remove('open');
-        document.getElementById('levelOverlay').classList.remove('open');
-        document.getElementById('pauseOverlay').classList.remove('open');
-        buildLevel(0);
+        hideAllOverlays();
+        document.getElementById('hud').classList.remove('menu-hidden');
+        buildLevel(worldIdx);
         state.mode = 'play';
-        showTip('🚀 Collect coins & notes, jump over SALE tags, and fill the Piggy Bank!', 'good');
+        const w = getWorld();
+        showTip(`🚀 ${w.name}: Grab coins & notes, reach ${w.goalIcon} ${w.goalName}!`, 'good');
         updateHUD();
       }
 
@@ -1757,15 +2278,33 @@
       /* ======================================================================
        * 9. BUTTON BINDINGS & BOOTSTRAP
        * ====================================================================== */
-      document.getElementById('btnPlay').addEventListener('click', startGame);
-      document.getElementById('btnPlayAgain').addEventListener('click', startGame);
-      document.getElementById('btnRestartPause').addEventListener('click', startGame);
+      document.getElementById('btnPlay').addEventListener('click', () => startGame(0));
+      document.getElementById('btnPlayHowTo').addEventListener('click', () => startGame(0));
+      document.getElementById('btnPlayAgain').addEventListener('click', () => startGame(0));
+      document.getElementById('btnRestartPause').addEventListener('click', () => startGame(state.worldIdx));
+
+      document.getElementById('btnHowTo').addEventListener('click', () => openMenuSub('howToOverlay'));
+      document.getElementById('btnLevels').addEventListener('click', () => openMenuSub('levelsOverlay'));
+      document.getElementById('btnAbout').addEventListener('click', () => openMenuSub('aboutOverlay'));
+
+      document.getElementById('btnBackHowTo').addEventListener('click', showMainMenu);
+      document.getElementById('btnBackLevels').addEventListener('click', showMainMenu);
+      document.getElementById('btnBackAbout').addEventListener('click', showMainMenu);
+      document.getElementById('btnMenuPause').addEventListener('click', showMainMenu);
+      document.getElementById('btnMenuEnd').addEventListener('click', showMainMenu);
+
+      document.querySelectorAll('.level-card[data-level]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const lv = Number(btn.getAttribute('data-level'));
+          startGame(Number.isFinite(lv) ? lv : 0);
+        });
+      });
+
       document.getElementById('btnPause').addEventListener('click', togglePause);
       document.getElementById('btnResume').addEventListener('click', togglePause);
-      document.getElementById('btnMute').addEventListener('click', e => {
-        Sound.muted = !Sound.muted;
-        e.currentTarget.textContent = Sound.muted ? '🔇' : '🔊';
-      });
+      document.getElementById('btnMute').addEventListener('click', toggleSound);
+      document.getElementById('btnSoundMenu').addEventListener('click', toggleSound);
+
       document.getElementById('btnNextWorld').addEventListener('click', () => {
         document.getElementById('levelOverlay').classList.remove('open');
         if (state.worldIdx < WORLDS.length - 1) {
@@ -1773,6 +2312,7 @@
           state.mode = 'play';
           Sound.bank();
           showTip(`✨ Welcome to ${getWorld().name}! New Goal: ${getWorld().goalIcon} ${getWorld().goalName}!`, 'good');
+          updateHUD();
         } else {
           finishGame(true);
         }
@@ -1782,18 +2322,16 @@
       function loop(now) {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
-        update(dt, now / 1000);
-        render(now / 1000);
+        const t = now / 1000;
+        update(dt, t);
+        render(t);
+        drawMenuHero(t);
         requestAnimationFrame(loop);
       }
 
       resize();
-      buildLevel(0);
-      const bestSaved = loadBest();
-      if (bestSaved > 0) {
-        document.getElementById('bestLine').innerHTML =
-          `🏆 Best Saved: <strong>$${bestSaved}</strong> • Tap / Click or press <strong>SPACE / UP</strong> to Jump!`;
-      }
+      syncSoundButtons();
+      showMainMenu();
       requestAnimationFrame(loop);
     })();
   </script>
