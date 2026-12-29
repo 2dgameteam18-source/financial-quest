@@ -110,6 +110,8 @@
     .pill.exp { background: #fff0ed; color: #a82828; }
     .pill.level { background: #fff5cc; color: #6f4900; }
     .pill.points { background: #eef2ff; color: #3c2ea8; display: inline-flex; }
+    .pill.timer { background: #fff9db; color: #7a4f00; }
+    .pill.timer.low { background: #ffd8d8; color: #9c2424; }
     .pill.hearts { font-size: 1rem; letter-spacing: 1px; padding: 6px 10px; }
 
     .goal-wrap {
@@ -825,6 +827,7 @@
         <div class="pill inc" id="hudIncome" title="Total Virtual Income">📈 +$0</div>
         <div class="pill exp" id="hudExpenses" title="Total Virtual Expenses">📉 -$0</div>
         <div class="pill points" id="hudPoints" title="Reward Points">⭐ 0 pts</div>
+        <div class="pill timer" id="hudTimer" title="Time Remaining">⏱️ 1:30</div>
       </div>
       <div class="hud-group">
         <div class="goal-wrap" id="singleGoalWrap" title="Level Savings Goal Progress">
@@ -1321,6 +1324,7 @@
         levelCoins: 0,
         levelBonus: 0,
         levelSaved: 0,
+        timeLeft: 90,
         goalReachedNotified: false,
         hearts: 3,
         hasShield: false,
@@ -1527,6 +1531,12 @@
         document.getElementById('hudExpenses').textContent = `📉 -${MoneySystem.format(state.expenses)}`;
         const ptsEl = document.getElementById('hudPoints');
         ptsEl.textContent = `⭐ ${MoneySystem.cleanAmount(state.score).toLocaleString('en-US')} pts`;
+        const secs = Math.max(0, Math.ceil(state.timeLeft));
+        const mins = Math.floor(secs / 60);
+        const remS = String(secs % 60).padStart(2, '0');
+        const tEl = document.getElementById('hudTimer');
+        tEl.textContent = `⏱️ ${mins}:${remS}`;
+        tEl.classList.toggle('low', secs <= 15);
 
         const singleWrap = document.getElementById('singleGoalWrap');
         const dualWrap = document.getElementById('dualGoals');
@@ -1586,6 +1596,7 @@
         state.levelCoins = 0;
         state.levelBonus = 0;
         state.levelSaved = 0;
+        state.timeLeft = [90, 100, 110, 120, 120][idx] || 100;
         state.goalReachedNotified = false;
         state.hasShield = false;
         state.goalA = 0;
@@ -2092,6 +2103,19 @@
 
         if (state.mode !== 'play') {
           state.hero.runPhase += dt * 5;
+          return;
+        }
+
+        // Beginner-friendly level countdown timer (pauses automatically in menus/modals)
+        const prevSec = Math.ceil(state.timeLeft);
+        state.timeLeft = Math.max(0, state.timeLeft - dt);
+        const curSec = Math.ceil(state.timeLeft);
+        if (curSec !== prevSec) {
+          updateHUD();
+        }
+        if (state.timeLeft <= 0) {
+          Sound.bump();
+          finishGame(false, true);
           return;
         }
 
@@ -3805,18 +3829,20 @@
         updateHUD();
       }
 
-      function finishGame(won) {
+      function finishGame(won, timedOut = false) {
         state.mode = 'end';
         saveBest(state.bank);
         const best = loadBest();
         const stars = !won ? (state.bank >= 200 ? '⭐⭐' : '⭐') : (state.bank >= 950 ? '⭐⭐⭐' : '⭐⭐');
 
-        document.getElementById('endEmoji').textContent = won ? '🏆👑' : '🐷💪';
+        document.getElementById('endEmoji').textContent = won ? '🏆👑' : (timedOut ? '⏱️🐷' : '🐷💪');
         document.getElementById('endStars').textContent = stars;
-        document.getElementById('endTitle').textContent = won ? 'Money-Saving Champion!' : 'Great Saving Try!';
+        document.getElementById('endTitle').textContent = won ? 'Money-Saving Champion!' : (timedOut ? "Time's Up!" : 'Great Saving Try!');
         document.getElementById('endDesc').textContent = won
           ? 'You mastered saving, skipped impulse buys, and completed all 5 levels!'
-          : `Surprise bills bumped you out—but EVERY dollar in your Bank ($${state.bank}) stayed safe!`;
+          : timedOut
+            ? `You ran out of time—but EVERY dollar in your Bank ($${state.bank}) stayed safe!`
+            : `Surprise bills bumped you out—but EVERY dollar in your Bank ($${state.bank}) stayed safe!`;
         document.getElementById('endBank').textContent = `$${state.bank}`;
         document.getElementById('endBonus').textContent = `$${state.totalBonus}`;
         document.getElementById('endBest').textContent = `$${best}`;
