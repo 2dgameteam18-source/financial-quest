@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Financial Quest — Money-Saving Adventure</title>
   <style>
     :root {
@@ -30,21 +30,30 @@
     html, body {
       margin: 0;
       padding: 0;
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
       background: #48b2f8;
       font-family: var(--font);
+      -webkit-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
       color: var(--navy);
     }
 
     #gameWrap {
-      position: relative;
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100dvh;
       height: 100vh;
       overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
     }
 
     #gameCanvas {
@@ -178,14 +187,18 @@
     /* ================= PLAYER CONTROL PAD (LEFT / RIGHT / JUMP) ================= */
     #ctrlPad {
       position: absolute;
-      left: 16px;
-      right: 16px;
-      bottom: 16px;
+      left: max(16px, env(safe-area-inset-left));
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
       display: none;
       align-items: flex-end;
       justify-content: space-between;
       pointer-events: none;
-      z-index: 12;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      z-index: 15;
     }
     #ctrlPad.visible { display: flex; }
 
@@ -193,12 +206,13 @@
       display: flex;
       gap: 12px;
       pointer-events: auto;
+      touch-action: none;
     }
 
     .ctrl-btn {
-      min-width: 62px;
-      height: 60px;
-      padding: 0 18px;
+      min-width: 64px;
+      height: 62px;
+      padding: 0 20px;
       border-radius: 20px;
       border: 4px solid var(--navy);
       background: rgba(255, 252, 240, 0.92);
@@ -214,22 +228,30 @@
       gap: 6px;
       pointer-events: auto;
       touch-action: none;
-      transition: transform 0.06s, background 0.1s;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      transition: transform 0.06s, background 0.1s, opacity 0.15s;
     }
     .ctrl-btn.pressed, .ctrl-btn:active {
       transform: translateY(4px);
       box-shadow: 0 2px 0 var(--navy);
       background: #fff3b0;
+      opacity: 1;
     }
     .ctrl-btn.jump-ctrl {
-      height: 64px;
-      padding: 0 26px;
+      height: 66px;
+      padding: 0 28px;
       border-radius: 999px;
       font-size: 1.15rem;
       background: linear-gradient(180deg, #ffe066 0%, #ffbe21 100%);
     }
     .ctrl-btn.jump-ctrl.pressed, .ctrl-btn.jump-ctrl:active {
       background: linear-gradient(180deg, #ffd13b 0%, #f5a600 100%);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .ctrl-btn { opacity: 0.86; }
+      .ctrl-btn:hover, .ctrl-btn.pressed { opacity: 1; }
     }
 
     /* ================= OVERLAYS ================= */
@@ -255,6 +277,9 @@
       max-height: 92dvh;
       max-height: 92vh;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
       text-align: center;
       box-shadow: 0 12px 0 rgba(32, 50, 74, 0.35);
       animation: bounceIn 0.28s cubic-bezier(0.2, 1.1, 0.4, 1);
@@ -538,9 +563,25 @@
       .menu-card { padding: 14px 16px 16px; }
       #menuHeroCanvas { width: 190px; height: 108px; }
       .menu-btn { font-size: 0.92rem; padding: 10px 10px; min-height: 46px; }
-      #ctrlPad { left: 10px; right: 10px; bottom: 12px; }
-      .ctrl-btn { min-width: 54px; height: 54px; padding: 0 14px; font-size: 1.2rem; border-width: 3px; }
-      .ctrl-btn.jump-ctrl { height: 56px; padding: 0 20px; font-size: 1rem; }
+      #ctrlPad {
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
+        bottom: max(12px, env(safe-area-inset-bottom));
+      }
+      .ctrl-dir { gap: 10px; }
+      .ctrl-btn { min-width: 60px; height: 58px; padding: 0 16px; font-size: 1.25rem; border-width: 3.5px; }
+      .ctrl-btn.jump-ctrl { height: 60px; padding: 0 22px; font-size: 1.05rem; }
+    }
+
+    /* Short landscape phones */
+    @media (max-height: 480px) and (orientation: landscape) {
+      #ctrlPad {
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(8px, env(safe-area-inset-bottom));
+      }
+      .ctrl-btn { min-width: 52px; height: 48px; padding: 0 14px; font-size: 1.1rem; border-width: 3px; }
+      .ctrl-btn.jump-ctrl { height: 50px; padding: 0 20px; font-size: 0.96rem; }
     }
   </style>
 </head>
@@ -1207,7 +1248,8 @@
         canvas.height = Math.max(1, Math.floor(rect.height * dpr));
         scale = rect.height / VH;
         viewW = rect.width / scale;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+        window.scrollTo(0, 0);
       }
 
       function requestJump() {
@@ -1217,13 +1259,37 @@
 
       const keys = {};
       const touchInput = { left: false, right: false };
+      const btnLeftEl = document.getElementById('btnLeft');
+      const btnRightEl = document.getElementById('btnRight');
+      const jumpBtnEl = document.getElementById('jumpBtn');
 
+      function syncControlVisuals() {
+        btnLeftEl.classList.toggle('pressed', !!(touchInput.left || keys['ArrowLeft'] || keys['KeyA']));
+        btnRightEl.classList.toggle('pressed', !!(touchInput.right || keys['ArrowRight'] || keys['KeyD']));
+      }
+
+      function clearAllInputs() {
+        for (const k in keys) keys[k] = false;
+        touchInput.left = false;
+        touchInput.right = false;
+        btnLeftEl.classList.remove('pressed');
+        btnRightEl.classList.remove('pressed');
+        jumpBtnEl.classList.remove('pressed');
+      }
+
+      // Prevent unwanted arrow-key / spacebar page scrolling globally
+      const NAV_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
       window.addEventListener('keydown', e => {
-        if (state.mode === 'play' && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        const isButtonFocused = document.activeElement && document.activeElement.tagName === 'BUTTON';
+        if (NAV_KEYS.has(e.code) && (state.mode === 'play' || state.mode === 'pause' || !isButtonFocused)) {
           e.preventDefault();
         }
         if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && !keys[e.code]) {
-          requestJump();
+          if (state.mode === 'play') {
+            Sound.ensure();
+            jumpBtnEl.classList.add('pressed');
+            requestJump();
+          }
         }
         if (e.code === 'KeyP' && (state.mode === 'play' || state.mode === 'pause')) {
           togglePause();
@@ -1236,27 +1302,44 @@
           }
         }
         keys[e.code] = true;
-      });
-      window.addEventListener('keyup', e => { keys[e.code] = false; });
+        syncControlVisuals();
+      }, { passive: false });
 
-      // Clear held keys on window blur so character never gets stuck walking!
-      window.addEventListener('blur', () => {
-        for (const k in keys) keys[k] = false;
-        touchInput.left = false;
-        touchInput.right = false;
-        document.getElementById('btnLeft').classList.remove('pressed');
-        document.getElementById('btnRight').classList.remove('pressed');
+      window.addEventListener('keyup', e => {
+        keys[e.code] = false;
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          jumpBtnEl.classList.remove('pressed');
+        }
+        syncControlVisuals();
       });
 
-      function bindHoldButton(btnId, dirKey) {
-        const el = document.getElementById(btnId);
+      // Clear held keys on blur / tab switch so character never gets stuck walking!
+      window.addEventListener('blur', clearAllInputs);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearAllInputs();
+      });
+
+      // Block accidental page scroll / bounce / context menu / iOS pinch zoom during play
+      const gameWrapEl = document.getElementById('gameWrap');
+      document.addEventListener('touchmove', e => {
+        if (!e.target.closest('.card')) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => {
+        gameWrapEl.addEventListener(ev, e => e.preventDefault(), { passive: false });
+      });
+      document.getElementById('ctrlPad').addEventListener('contextmenu', e => e.preventDefault());
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      function bindHoldButton(el, dirKey) {
         if (!el) return;
         const press = e => {
           e.preventDefault();
           e.stopPropagation();
           Sound.ensure();
           touchInput[dirKey] = true;
-          el.classList.add('pressed');
+          syncControlVisuals();
           if (el.setPointerCapture && e.pointerId !== undefined) {
             try { el.setPointerCapture(e.pointerId); } catch {}
           }
@@ -1264,17 +1347,16 @@
         const release = e => {
           if (e) e.stopPropagation();
           touchInput[dirKey] = false;
-          el.classList.remove('pressed');
+          syncControlVisuals();
         };
         el.addEventListener('pointerdown', press);
         el.addEventListener('pointerup', release);
         el.addEventListener('pointercancel', release);
         el.addEventListener('lostpointercapture', release);
       }
-      bindHoldButton('btnLeft', 'left');
-      bindHoldButton('btnRight', 'right');
+      bindHoldButton(btnLeftEl, 'left');
+      bindHoldButton(btnRightEl, 'right');
 
-      const jumpBtnEl = document.getElementById('jumpBtn');
       jumpBtnEl.addEventListener('pointerdown', e => {
         e.preventDefault();
         e.stopPropagation();
@@ -1282,15 +1364,19 @@
         jumpBtnEl.classList.add('pressed');
         requestJump();
       });
-      jumpBtnEl.addEventListener('pointerup', () => jumpBtnEl.classList.remove('pressed'));
-      jumpBtnEl.addEventListener('pointercancel', () => jumpBtnEl.classList.remove('pressed'));
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => {
+        jumpBtnEl.addEventListener(ev, () => jumpBtnEl.classList.remove('pressed'));
+      });
 
       canvas.addEventListener('pointerdown', e => {
         if (state.mode === 'play') {
+          e.preventDefault();
           Sound.ensure();
           requestJump();
         }
       });
+
+      window.addEventListener('orientationchange', () => setTimeout(resize, 80));
 
       window.addEventListener('resize', resize);
 
