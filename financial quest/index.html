@@ -107,6 +107,8 @@
     .pill.wallet { background: #e8fff0; color: #136d39; }
     .pill.bank { background: #fff0f6; color: #a9285b; }
     .pill.level { background: #fff5cc; color: #6f4900; }
+    .pill.points { background: #eef2ff; color: #3c2ea8; display: none; }
+    .pill.points.show { display: inline-flex; }
     .pill.hearts { font-size: 1rem; letter-spacing: 1px; padding: 6px 10px; }
 
     .goal-wrap {
@@ -701,6 +703,38 @@
     .about-list div { margin-bottom: 5px; }
     .about-list div:last-child { margin-bottom: 0; }
 
+    .choice-object {
+      background: #fff;
+      border: 3.5px solid var(--navy);
+      border-radius: 22px;
+      padding: 14px;
+      margin: 10px 0 12px;
+    }
+    .choice-object .c-emo { font-size: 3.2rem; line-height: 1.1; }
+    .choice-object .c-name { font-size: 1.2rem; font-weight: 900; color: var(--navy); margin-top: 4px; }
+    .choice-object .c-cost {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: #e8fff0;
+      border: 2px solid #1c8549;
+      color: #0e5a2f;
+      font-size: 0.88rem;
+      font-weight: 900;
+    }
+    .choice-fb {
+      min-height: 44px;
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      margin: 10px 0 6px;
+      display: none;
+    }
+    .choice-fb.good { display: block; background: #d3fce3; border: 2.5px solid #1c8549; color: #0e5a2f; }
+    .choice-fb.warn { display: block; background: #fff1d6; border: 2.5px solid #c97a00; color: #6e3f00; }
+
     /* Mobile tweaks */
     @media (max-width: 640px) {
       #hud { top: 8px; left: 8px; right: 8px; gap: 5px; }
@@ -743,6 +777,7 @@
         <div class="pill level" id="hudLevel">🌳 World 1</div>
         <div class="pill wallet" id="hudWallet" title="Money in your Wallet (drop it in a Piggy Bank to keep it safe!)">💵 $0</div>
         <div class="pill bank" id="hudBank" title="Money safely saved in your Savings Bank!">🐷 $0</div>
+        <div class="pill points" id="hudPoints" title="Needs vs. Wants Points">⭐ 0 pts</div>
       </div>
       <div class="hud-group">
         <div class="goal-wrap" id="singleGoalWrap" title="Progress toward this level's savings goal">
@@ -855,6 +890,26 @@
           <div>🔒 <strong>Kid-Friendly:</strong> Runs completely offline in your browser—no ads, no logins, no paid APIs!</div>
         </div>
         <button class="big-btn blue menu-btn" id="btnBackAbout" type="button">⬅️ Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- LEVEL 3: NEEDS VS WANTS CHOICE OVERLAY -->
+    <div class="overlay" id="choiceOverlay" role="dialog" aria-label="Needs vs Wants Choice">
+      <div class="card">
+        <div style="font-size:0.82rem;font-weight:900;color:#1d7cc2;text-transform:uppercase;letter-spacing:0.04em;" id="choiceStep">Spending Choice 1 / 6</div>
+        <h2>Need or Want?</h2>
+        <p>Choose the right spending category for this item using your virtual money!</p>
+        <div class="choice-object">
+          <div class="c-emo" id="choiceEmo">🥦</div>
+          <div class="c-name" id="choiceName">Healthy Groceries</div>
+          <div class="c-cost" id="choiceCost">Cost: $20</div>
+        </div>
+        <div class="menu-grid">
+          <button class="big-btn green menu-btn" id="btnPickNeed" type="button">✅ Essential NEED</button>
+          <button class="big-btn pink menu-btn" id="btnPickWant" type="button">🎀 Optional WANT</button>
+        </div>
+        <div class="choice-fb" id="choiceFb"></div>
+        <button class="big-btn gold menu-btn" id="btnChoiceCont" type="button" style="display:none;margin-top:6px;">Continue ➡️</button>
       </div>
     </div>
 
@@ -995,7 +1050,8 @@
           diffClass: 'diff-challenging',
           goalIcon: '💻',
           goalName: 'Study Laptop',
-          goalAmount: 520,
+          goalAmount: 360,
+          needsWantsMode: true,
           length: 4200,
           skyTop: '#24c6dc',
           skyMid: '#8ef0ff',
@@ -1049,6 +1105,15 @@
           rainbow: true,
           theme: 'castle'
         }
+      ];
+
+      const NEEDS_WANTS_ITEMS = [
+        { icon: '🥦', name: 'Healthy Groceries', cost: 20, cat: 'need', exp: 'Healthy food keeps your body strong—that is an Essential NEED!' },
+        { icon: '🎮', name: 'Video Game',        cost: 45, cat: 'want', exp: 'Games are fun, but we can live without them—that is an Optional WANT!' },
+        { icon: '💧', name: 'Clean Water',       cost: 10, cat: 'need', exp: 'Clean drinking water every day is an Essential NEED!' },
+        { icon: '🍦', name: 'Fancy Ice Cream',   cost: 15, cat: 'want', exp: 'Ice cream is a yummy treat, not a must-have—that is an Optional WANT!' },
+        { icon: '💊', name: 'Medicine',          cost: 25, cat: 'need', exp: 'Medicine helps you get well when sick—that is an Essential NEED!' },
+        { icon: '🕶️', name: 'Party Sunglasses',  cost: 30, cat: 'want', exp: 'Stylish party glasses are fun, making them an Optional WANT!' }
       ];
 
       const LEVEL_QUIZZES = [
@@ -1174,6 +1239,10 @@
         goalADone: false,
         goalBDone: false,
         goalBumpCd: 0,
+        nwPoints: 0,
+        nwDone: 0,
+        stations: [],
+        activeStation: null,
         quizAnswered: false,
         tipTimer: 0,
         hero: {
@@ -1280,6 +1349,9 @@
         document.getElementById('hudLevel').textContent = w.badge;
         document.getElementById('hudWallet').textContent = `💵 $${state.wallet}`;
         document.getElementById('hudBank').textContent = `🐷 $${state.bank}`;
+        const ptsEl = document.getElementById('hudPoints');
+        ptsEl.classList.toggle('show', !!w.needsWantsMode);
+        ptsEl.textContent = `⭐ ${state.nwPoints} pts`;
 
         const singleWrap = document.getElementById('singleGoalWrap');
         const dualWrap = document.getElementById('dualGoals');
@@ -1325,6 +1397,10 @@
         state.goalADone = false;
         state.goalBDone = false;
         state.goalBumpCd = 0;
+        state.nwPoints = 0;
+        state.nwDone = 0;
+        state.stations = [];
+        state.activeStation = null;
         state.hero.x = 160;
         state.hero.y = GROUND_Y;
         state.hero.vx = 0;
@@ -1449,6 +1525,38 @@
             { x: 3775, y: GROUND_Y - 92, type: 'bookCoin', val: 15, bob: 2.0, goal: 'b' }
           );
 
+          updateHUD();
+          return;
+        }
+
+        // Level 3: Needs vs. Wants Spending Choice Stations!
+        if (w.needsWantsMode) {
+          const xs = [680, 1220, 1820, 2400, 2980, 3560];
+          NEEDS_WANTS_ITEMS.forEach((item, idx2) => {
+            state.stations.push({
+              x: xs[idx2],
+              y: GROUND_Y,
+              item,
+              idx: idx2,
+              done: false,
+              correct: null
+            });
+            // Friendly coins leading to each station
+            state.items.push(
+              { x: xs[idx2] - 180, y: GROUND_Y - 54, type: 'gold', val: 10, bob: idx2 * 0.4 },
+              { x: xs[idx2] - 110, y: GROUND_Y - 82, type: 'note25', val: 25, bob: idx2 * 0.8 }
+            );
+          });
+          // A few gentle obstacles between stations
+          [950, 2110, 3270].forEach((ox, i) => {
+            state.obstacles.push({
+              x: ox, y: GROUND_Y, w: 48, h: 48,
+              kind: i % 2 === 0 ? 'sale' : 'bill',
+              label: i % 2 === 0 ? 'SALE!' : 'BILL!',
+              hit: false
+            });
+            state.items.push({ x: ox, y: GROUND_Y - 122, type: 'gold', val: 10, bob: i });
+          });
           updateHUD();
           return;
         }
@@ -1899,6 +2007,16 @@
                 finishGame(false);
                 return;
               }
+            }
+          }
+        }
+
+        // Level 3: Trigger Needs vs. Wants Choice Station when player walks up
+        if (w.needsWantsMode) {
+          for (const st of state.stations) {
+            if (!st.done && Math.abs(h.x - st.x) < 34) {
+              openChoiceModal(st);
+              return;
             }
           }
         }
@@ -2626,10 +2744,48 @@
         ctx.restore();
       }
 
+      function drawStation(st, time) {
+        const sx = st.x - state.cameraX;
+        if (sx < -100 || sx > viewW + 100) return;
+        const bob = Math.sin(time * 4 + st.idx) * 5;
+        ctx.save();
+        ctx.translate(sx, st.y);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3.5;
+
+        // Wooden beach stand
+        ctx.fillStyle = '#a47148';
+        ctx.fillRect(-30, -44, 60, 44);
+        ctx.strokeRect(-30, -44, 60, 44);
+        ctx.fillStyle = st.done ? (st.correct ? '#2ecc71' : '#ffb74d') : '#ffe066';
+        roundRect(-36, -54, 72, 14, 6);
+        ctx.fill(); ctx.stroke();
+
+        // Floating object bubble
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, -90 + bob, 28, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.font = '30px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(st.item.icon, 0, -89 + bob);
+
+        // Price / Done tag
+        ctx.fillStyle = st.done ? '#d3fce3' : '#fff5b8';
+        roundRect(-28, -32, 56, 20, 8);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = INK;
+        ctx.font = '900 11px "Trebuchet MS", sans-serif';
+        ctx.fillText(st.done ? 'DONE ✓' : `$${st.item.cost}`, 0, -21);
+        ctx.restore();
+      }
+
       function render(time) {
         drawBackground(time);
 
         for (const bk of state.banks) drawBank(bk, time);
+        for (const st of state.stations) drawStation(st, time);
         for (const obs of state.obstacles) drawObstacle(obs, time);
         for (const it of state.items) drawItem(it, time);
         drawHero(time);
@@ -3031,7 +3187,71 @@
         });
       }
 
-      const OVERLAY_IDS = ['titleOverlay', 'howToOverlay', 'levelsOverlay', 'aboutOverlay', 'levelOverlay', 'pauseOverlay', 'endOverlay'];
+      const OVERLAY_IDS = ['titleOverlay', 'howToOverlay', 'levelsOverlay', 'aboutOverlay', 'choiceOverlay', 'levelOverlay', 'pauseOverlay', 'endOverlay'];
+
+      function openChoiceModal(st) {
+        state.mode = 'choice';
+        state.activeStation = st;
+        clearAllInputs();
+        Sound.coin();
+
+        document.getElementById('choiceStep').textContent = `Spending Choice ${st.idx + 1} / ${NEEDS_WANTS_ITEMS.length}`;
+        document.getElementById('choiceEmo').textContent = st.item.icon;
+        document.getElementById('choiceName').textContent = st.item.name;
+        document.getElementById('choiceCost').textContent = `Virtual Money: $${st.item.cost}`;
+
+        const btnN = document.getElementById('btnPickNeed');
+        const btnW = document.getElementById('btnPickWant');
+        const fb = document.getElementById('choiceFb');
+        const cont = document.getElementById('btnChoiceCont');
+
+        btnN.disabled = false;
+        btnW.disabled = false;
+        fb.className = 'choice-fb';
+        fb.textContent = '';
+        cont.style.display = 'none';
+
+        const handlePick = pick => {
+          btnN.disabled = true;
+          btnW.disabled = true;
+          st.done = true;
+          state.nwDone++;
+          const ok = pick === st.item.cat;
+          st.correct = ok;
+          if (ok) {
+            state.nwPoints += 25;
+            state.bank += 40;
+            state.totalBonus += 40;
+            state.levelBonus += 40;
+            Sound.bank();
+            popPill('hudPoints');
+            popPill('hudBank');
+            fb.className = 'choice-fb good';
+            fb.textContent = `🎉 Correct! +25 pts & +$40 Saved! ${st.item.exp}`;
+            spawnBurst(st.x, st.y - 70, ['#2ecc71', '#ffe066', '#38a9f8'], 18);
+          } else {
+            state.nwPoints += 5;
+            state.bank += 10;
+            Sound.bump();
+            fb.className = 'choice-fb warn';
+            fb.textContent = `📚 Good try! (+5 pts) ${st.item.exp}`;
+          }
+          cont.style.display = 'inline-flex';
+          updateHUD();
+        };
+
+        btnN.onclick = () => handlePick('need');
+        btnW.onclick = () => handlePick('want');
+        cont.onclick = () => {
+          document.getElementById('choiceOverlay').classList.remove('open');
+          state.activeStation = null;
+          state.mode = 'play';
+          updateHUD();
+        };
+
+        document.getElementById('choiceOverlay').classList.add('open');
+        updateHUD();
+      }
 
       function hideAllOverlays() {
         for (const id of OVERLAY_IDS) {
@@ -3114,7 +3334,9 @@
         showTip(
           w.dualTargets
             ? `🚀 Level 2: Fill BOTH ${w.dualTargets.a.icon} $${w.dualTargets.a.goal} & ${w.dualTargets.b.icon} $${w.dualTargets.b.goal}! Jump over moving hazards!`
-            : `🚀 Level ${w.id} (${w.difficulty}): Reach ${w.goalIcon} ${w.goalName}!`,
+            : w.needsWantsMode
+              ? '🏖️ Level 3: Walk up to each beach stand & choose NEED or WANT for bonus points!'
+              : `🚀 Level ${w.id} (${w.difficulty}): Reach ${w.goalIcon} ${w.goalName}!`,
           'good'
         );
         updateHUD();
