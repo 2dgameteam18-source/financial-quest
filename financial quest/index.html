@@ -1007,17 +1007,19 @@
         <div style="font-size:2.6rem;" id="lvlEmoji">🎉🚲</div>
         <h2 id="lvlTitle">World 1 Complete!</h2>
         <p id="lvlDesc">You saved your money and reached the goal bank!</p>
-        <div class="stats-row">
-          <div class="stat-box"><div class="lbl">Saved in Bank</div><div class="num" style="color:#cf3d71;" id="lvlBank">$0</div></div>
-          <div class="stat-box"><div class="lbl">Bonus Earned</div><div class="num" style="color:#1f9d55;" id="lvlBonus">$0</div></div>
-          <div class="stat-box"><div class="lbl">Coins Caught</div><div class="num" style="color:#c98a00;" id="lvlCoins">0</div></div>
+        <div class="stats-row" style="grid-template-columns:repeat(2,1fr);">
+          <div class="stat-box"><div class="lbl">Score</div><div class="num" style="color:#3c2ea8;" id="lvlScore">0 pts</div></div>
+          <div class="stat-box"><div class="lbl">Savings Balance</div><div class="num" style="color:#cf3d71;" id="lvlBank">$0</div></div>
+          <div class="stat-box"><div class="lbl">Bonus Rewards</div><div class="num" style="color:#1f9d55;" id="lvlBonus">$0</div></div>
+          <div class="stat-box"><div class="lbl">Coins &amp; Notes</div><div class="num" style="color:#c98a00;" id="lvlCoins">0</div></div>
         </div>
         <div class="quiz-box" id="lvlQuiz"></div>
         <div class="unlock-banner" id="unlockBanner"></div>
         <div class="menu-grid">
-          <button class="big-btn blue menu-btn" id="btnLevelsFromClear" type="button">🗺️ Levels</button>
+          <button class="big-btn blue menu-btn" id="btnReplayLevel" type="button">🔄 Replay</button>
           <button class="big-btn gold menu-btn" id="btnNextWorld" type="button">Next Level ➡️</button>
         </div>
+        <button class="reset-link" id="btnLevelsFromClear" type="button" style="margin-top:6px;">🗺️ Choose Another Level</button>
       </div>
     </div>
 
@@ -3781,8 +3783,9 @@
         document.getElementById('lvlDesc').textContent = w.dualTargets
           ? `Awesome! You completed BOTH goals: ✅ ${w.dualTargets.a.icon} ${w.dualTargets.a.name} ($${state.goalA}) & ✅ ${w.dualTargets.b.icon} ${w.dualTargets.b.name} ($${state.goalB})!`
           : `You reached the Goal Bank for your ${w.goalName}!`;
-        document.getElementById('lvlBank').textContent = `$${state.bank}`;
-        document.getElementById('lvlBonus').textContent = `$${state.levelBonus}`;
+        document.getElementById('lvlScore').textContent = `${MoneySystem.cleanAmount(state.score).toLocaleString('en-US')} pts`;
+        document.getElementById('lvlBank').textContent = MoneySystem.format(state.bank);
+        document.getElementById('lvlBonus').textContent = MoneySystem.format(state.levelBonus);
         document.getElementById('lvlCoins').textContent = state.levelCoins;
 
         const banner = document.getElementById('unlockBanner');
@@ -3868,6 +3871,7 @@
       document.getElementById('btnPlayAgain').addEventListener('click', () => startGame(0));
       document.getElementById('btnRestartPause').addEventListener('click', restartCurrentLevel);
       document.getElementById('btnRestartHud').addEventListener('click', restartCurrentLevel);
+      document.getElementById('btnReplayLevel').addEventListener('click', restartCurrentLevel);
 
       document.getElementById('btnHowTo').addEventListener('click', () => openMenuSub('howToOverlay'));
       document.getElementById('btnLevels').addEventListener('click', () => openMenuSub('levelsOverlay'));
