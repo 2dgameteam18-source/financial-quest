@@ -106,6 +106,8 @@
     .pill.pop { transform: scale(1.16); }
     .pill.wallet { background: #e8fff0; color: #136d39; }
     .pill.bank { background: #fff0f6; color: #a9285b; }
+    .pill.inc { background: #e8f8ff; color: #0e6291; }
+    .pill.exp { background: #fff0ed; color: #a82828; }
     .pill.level { background: #fff5cc; color: #6f4900; }
     .pill.points { background: #eef2ff; color: #3c2ea8; display: none; }
     .pill.points.show { display: inline-flex; }
@@ -812,8 +814,10 @@
     <div id="hud" class="menu-hidden">
       <div class="hud-group">
         <div class="pill level" id="hudLevel">🌳 World 1</div>
-        <div class="pill wallet" id="hudWallet" title="Money in your Wallet (drop it in a Piggy Bank to keep it safe!)">💵 $0</div>
-        <div class="pill bank" id="hudBank" title="Money safely saved in your Savings Bank!">🐷 $0</div>
+        <div class="pill wallet" id="hudWallet" title="Virtual Money in Wallet">💵 $0</div>
+        <div class="pill bank" id="hudBank" title="Savings Balance">🐷 $0</div>
+        <div class="pill inc" id="hudIncome" title="Total Virtual Income">📈 +$0</div>
+        <div class="pill exp" id="hudExpenses" title="Total Virtual Expenses">📉 -$0</div>
         <div class="pill points" id="hudPoints" title="Needs vs. Wants Points">⭐ 0 pts</div>
       </div>
       <div class="hud-group">
@@ -1304,6 +1308,8 @@
         cameraX: 0,
         wallet: 0,
         bank: 0,
+        income: 0,
+        expenses: 0,
         totalBonus: 0,
         totalCoins: 0,
         levelCoins: 0,
@@ -1338,6 +1344,78 @@
         popups: [],     // "+$10", "Saved!"
         clouds: [],
         decor: []       // flowers, trees, houses, stars
+      };
+
+      /* ======================================================================
+       * 3B. VIRTUAL MONEY SYSTEM (COINS, INCOME, EXPENSES, SAVINGS BALANCE)
+       * ====================================================================== */
+      const MoneySystem = {
+        cleanAmount(val) {
+          const n = Number(val);
+          return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+        },
+
+        sanitizeBalances() {
+          state.wallet = this.cleanAmount(state.wallet);
+          state.bank = this.cleanAmount(state.bank);
+          state.income = this.cleanAmount(state.income);
+          state.expenses = this.cleanAmount(state.expenses);
+          state.totalBonus = this.cleanAmount(state.totalBonus);
+          state.levelBonus = this.cleanAmount(state.levelBonus);
+          state.levelSaved = this.cleanAmount(state.levelSaved);
+          state.goalA = this.cleanAmount(state.goalA);
+          state.goalB = this.cleanAmount(state.goalB);
+          state.nwPoints = this.cleanAmount(state.nwPoints);
+        },
+
+        format(val) {
+          return '$' + this.cleanAmount(val).toLocaleString('en-US');
+        },
+
+        applyTransaction({ type, amount, toSavings = false }) {
+          const amt = this.cleanAmount(amount);
+          if (amt <= 0) return false;
+
+          if (type === 'income') {
+            state.income += amt;
+            if (toSavings) {
+              state.bank += amt;
+              popPill('hudBank');
+            } else {
+              state.wallet += amt;
+              popPill('hudWallet');
+            }
+            this.sanitizeBalances();
+            popPill('hudIncome');
+            updateHUD();
+            return true;
+          }
+
+          if (type === 'expense') {
+            const paid = Math.min(this.cleanAmount(state.wallet), amt);
+            state.wallet = Math.max(0, this.cleanAmount(state.wallet) - paid);
+            state.expenses += amt;
+            this.sanitizeBalances();
+            if (paid > 0) popPill('hudWallet');
+            popPill('hudExpenses');
+            updateHUD();
+            return true;
+          }
+
+          if (type === 'save') {
+            const move = Math.min(this.cleanAmount(state.wallet), amt);
+            if (move <= 0) return false;
+            state.wallet = Math.max(0, this.cleanAmount(state.wallet) - move);
+            state.bank += move;
+            this.sanitizeBalances();
+            popPill('hudWallet');
+            popPill('hudBank');
+            updateHUD();
+            return true;
+          }
+
+          return false;
+        }
       };
 
       function getWorld() { return WORLDS[state.worldIdx]; }
@@ -1422,10 +1500,13 @@
       }
 
       function updateHUD() {
+        MoneySystem.sanitizeBalances();
         const w = getWorld();
         document.getElementById('hudLevel').textContent = w.badge;
-        document.getElementById('hudWallet').textContent = `💵 $${state.wallet}`;
-        document.getElementById('hudBank').textContent = `🐷 $${state.bank}`;
+        document.getElementById('hudWallet').textContent = `💵 ${MoneySystem.format(state.wallet)}`;
+        document.getElementById('hudBank').textContent = `🐷 ${MoneySystem.format(state.bank)}`;
+        document.getElementById('hudIncome').textContent = `📈 +${MoneySystem.format(state.income)}`;
+        document.getElementById('hudExpenses').textContent = `📉 -${MoneySystem.format(state.expenses)}`;
         const ptsEl = document.getElementById('hudPoints');
         ptsEl.classList.toggle('show', !!w.needsWantsMode);
         ptsEl.textContent = `⭐ ${state.nwPoints} pts`;
@@ -2071,9 +2152,9 @@
               showTip('🛡️ Bubble Shield! Protects your Wallet from 1 surprise bill!', 'good');
               spawnBurst(it.x, iy, ['#74c9ff', '#ffffff', '#ffe066'], 12);
             } else {
-              state.wallet += it.val;
               state.totalCoins++;
               state.levelCoins++;
+              MoneySystem.applyTransaction({ type: 'income', amount: it.val });
               if (w.dualTargets) {
                 addDualSavings(it.goal || 'both', it.val, it.x, iy);
               }
@@ -2115,7 +2196,8 @@
               spawnBurst(obs.x, obs.y - 24, ['#74c9ff', '#fff'], 14);
             } else {
               const lost = Math.min(state.wallet, obs.kind === 'sale' ? 20 : 15);
-              state.wallet -= lost;
+              if (lost > 0) MoneySystem.applyTransaction({ type: 'expense', amount: lost });
+              else MoneySystem.applyTransaction({ type: 'expense', amount: obs.kind === 'sale' ? 20 : 15 });
               state.hearts--;
               Sound.bump();
               addPopup(h.x, h.y - 68, lost > 0 ? `−$${lost} ${obs.label}` : `${obs.label}`, '#ff7a7a', true);
@@ -2154,8 +2236,8 @@
             bk.bounce = 1;
             const deposit = state.wallet;
             const bonus = deposit > 0 ? Math.max(5, Math.round(deposit * 0.1)) : 0;
-            state.wallet = 0;
-            state.bank += deposit + bonus;
+            if (deposit > 0) MoneySystem.applyTransaction({ type: 'save', amount: deposit });
+            if (bonus > 0) MoneySystem.applyTransaction({ type: 'income', amount: bonus, toSavings: true });
             state.levelSaved += deposit + bonus;
             state.totalBonus += bonus;
             state.levelBonus += bonus;
@@ -3388,10 +3470,12 @@
             fb.textContent = '🐷 Save at least $200 to reach your Monthly Savings Goal!';
             return;
           }
-          state.bank += sv + 150;
+          MoneySystem.applyTransaction({ type: 'income', amount: 1000 });
+          MoneySystem.applyTransaction({ type: 'expense', amount: n + wv });
+          MoneySystem.applyTransaction({ type: 'save', amount: sv });
+          MoneySystem.applyTransaction({ type: 'income', amount: 150, toSavings: true });
           state.totalBonus += 150;
           state.levelBonus += 150;
-          state.wallet = 0;
           Sound.win();
           document.getElementById('budgetOverlay').classList.remove('open');
           openLevelComplete();
@@ -3431,18 +3515,17 @@
           st.correct = ok;
           if (ok) {
             state.nwPoints += 25;
-            state.bank += 40;
+            MoneySystem.applyTransaction({ type: 'income', amount: 40, toSavings: true });
             state.totalBonus += 40;
             state.levelBonus += 40;
             Sound.bank();
             popPill('hudPoints');
-            popPill('hudBank');
             fb.className = 'choice-fb good';
             fb.textContent = `🎉 Correct! +25 pts & +$40 Saved! ${st.item.exp}`;
             spawnBurst(st.x, st.y - 70, ['#2ecc71', '#ffe066', '#38a9f8'], 18);
           } else {
             state.nwPoints += 5;
-            state.bank += 10;
+            MoneySystem.applyTransaction({ type: 'income', amount: 10, toSavings: true });
             Sound.bump();
             fb.className = 'choice-fb warn';
             fb.textContent = `📚 Good try! (+5 pts) ${st.item.exp}`;
@@ -3533,6 +3616,8 @@
         Sound.ensure();
         Sound.bank();
         state.bank = 0;
+        state.income = 0;
+        state.expenses = 0;
         state.totalBonus = 0;
         state.totalCoins = 0;
         state.hearts = 3;
@@ -3609,7 +3694,7 @@
             const pick = Number(btn.dataset.i);
             if (pick === q.ans) {
               btn.classList.add('correct');
-              state.bank += 30;
+              MoneySystem.applyTransaction({ type: 'income', amount: 30, toSavings: true });
               state.totalBonus += 30;
               Sound.coin();
               document.getElementById('lvlBank').textContent = `$${state.bank}`;
