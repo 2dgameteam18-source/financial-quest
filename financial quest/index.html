@@ -175,27 +175,62 @@
     #tipBubble.warn { background: #ffeded; color: #9c2424; }
     #tipBubble.bank { background: #fff0f6; color: #9d1e51; }
 
-    /* ================= JUMP BUTTON ================= */
-    #jumpBtn {
+    /* ================= PLAYER CONTROL PAD (LEFT / RIGHT / JUMP) ================= */
+    #ctrlPad {
       position: absolute;
-      right: 18px;
-      bottom: 18px;
-      padding: 16px 26px;
-      border-radius: 999px;
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+      display: none;
+      align-items: flex-end;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 12;
+    }
+    #ctrlPad.visible { display: flex; }
+
+    .ctrl-dir {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      min-width: 62px;
+      height: 60px;
+      padding: 0 18px;
+      border-radius: 20px;
       border: 4px solid var(--navy);
-      background: linear-gradient(180deg, #ffe066 0%, #ffbe21 100%);
+      background: rgba(255, 252, 240, 0.92);
       color: var(--navy);
       font-family: inherit;
-      font-size: 1.15rem;
+      font-size: 1.35rem;
       font-weight: 900;
       box-shadow: 0 6px 0 var(--navy);
       cursor: pointer;
-      z-index: 10;
-      display: none;
-      transition: transform 0.08s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: auto;
+      touch-action: none;
+      transition: transform 0.06s, background 0.1s;
     }
-    #jumpBtn.visible { display: inline-flex; align-items: center; gap: 6px; }
-    #jumpBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--navy); }
+    .ctrl-btn.pressed, .ctrl-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--navy);
+      background: #fff3b0;
+    }
+    .ctrl-btn.jump-ctrl {
+      height: 64px;
+      padding: 0 26px;
+      border-radius: 999px;
+      font-size: 1.15rem;
+      background: linear-gradient(180deg, #ffe066 0%, #ffbe21 100%);
+    }
+    .ctrl-btn.jump-ctrl.pressed, .ctrl-btn.jump-ctrl:active {
+      background: linear-gradient(180deg, #ffd13b 0%, #f5a600 100%);
+    }
 
     /* ================= OVERLAYS ================= */
     .overlay {
@@ -460,7 +495,9 @@
     .level-card:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(32, 50, 74, 0.25); }
     .level-card.w1 { background: linear-gradient(90deg, #dff9e4 0%, #b8f0ff 100%); }
     .level-card.w2 { background: linear-gradient(90deg, #ffe7c2 0%, #ffd29d 100%); }
-    .level-card.w3 { background: linear-gradient(90deg, #ece0ff 0%, #ffd7e7 100%); }
+    .level-card.w3 { background: linear-gradient(90deg, #c9f7f5 0%, #ffeab8 100%); }
+    .level-card.w4 { background: linear-gradient(90deg, #e1f1ff 0%, #ede7ff 100%); }
+    .level-card.w5 { background: linear-gradient(90deg, #ece0ff 0%, #ffd7e7 100%); }
 
     .level-card .lv-icon { font-size: 2rem; flex-shrink: 0; }
     .level-card .lv-info { flex: 1; }
@@ -501,7 +538,9 @@
       .menu-card { padding: 14px 16px 16px; }
       #menuHeroCanvas { width: 190px; height: 108px; }
       .menu-btn { font-size: 0.92rem; padding: 10px 10px; min-height: 46px; }
-      #jumpBtn { padding: 13px 20px; font-size: 1rem; right: 12px; bottom: 14px; }
+      #ctrlPad { left: 10px; right: 10px; bottom: 12px; }
+      .ctrl-btn { min-width: 54px; height: 54px; padding: 0 14px; font-size: 1.2rem; border-width: 3px; }
+      .ctrl-btn.jump-ctrl { height: 56px; padding: 0 20px; font-size: 1rem; }
     }
   </style>
 </head>
@@ -531,8 +570,14 @@
     <!-- Educational Tip Toast -->
     <div id="tipBubble"></div>
 
-    <!-- Friendly Mobile / One-Tap Jump Button -->
-    <button id="jumpBtn" type="button" aria-label="Jump">⬆️ JUMP</button>
+    <!-- On-Screen Left / Right / Jump Controls (Desktop + Mobile) -->
+    <div id="ctrlPad" aria-label="Player controls">
+      <div class="ctrl-dir">
+        <button class="ctrl-btn" id="btnLeft" type="button" aria-label="Move Left">◀</button>
+        <button class="ctrl-btn" id="btnRight" type="button" aria-label="Move Right">▶</button>
+      </div>
+      <button class="ctrl-btn jump-ctrl" id="jumpBtn" type="button" aria-label="Jump">⬆️ JUMP</button>
+    </div>
 
     <!-- MAIN MENU OVERLAY -->
     <div class="overlay open" id="titleOverlay" role="dialog" aria-label="Main Menu">
@@ -566,8 +611,8 @@
           <div class="legend-item"><span class="emo">🛡️</span><span><strong>Shield</strong> blocks 1 surprise expense!</span></div>
         </div>
         <div class="about-list">
-          <div>🖥️ <strong>Desktop:</strong> Press <strong>Space</strong>, <strong>↑ Up</strong>, or <strong>W</strong> to Jump (press twice for Double Jump!). Use <strong>← / →</strong> to adjust speed and <strong>P</strong> to pause.</div>
-          <div>📱 <strong>Mobile:</strong> Tap anywhere on the screen or tap the big yellow <strong>JUMP</strong> button!</div>
+          <div>🖥️ <strong>Desktop:</strong> Move with <strong>← / →</strong> (or <strong>A / D</strong>) and press <strong>Space</strong>, <strong>↑ Up</strong>, or <strong>W</strong> to Jump (Double Jump in mid-air!). Press <strong>P</strong> to pause.</div>
+          <div>📱 <strong>Mobile:</strong> Use the on-screen <strong>◀</strong>, <strong>▶</strong>, and <strong>JUMP</strong> buttons!</div>
         </div>
         <div class="menu-grid">
           <button class="big-btn blue menu-btn" id="btnBackHowTo" type="button">⬅️ Back</button>
@@ -586,24 +631,40 @@
           <button class="level-card w1" data-level="0" type="button">
             <span class="lv-icon">🌳</span>
             <span class="lv-info">
-              <div class="lv-name">World 1: Sunny Meadow</div>
-              <div class="lv-meta">Easy • Goal: 🚲 Shiny Bicycle ($180)</div>
+              <div class="lv-name">Level 1: Sunny Meadow</div>
+              <div class="lv-meta">Goal: 🚲 Shiny Bicycle ($180)</div>
             </span>
             <span class="lv-go">Play ▶</span>
           </button>
           <button class="level-card w2" data-level="1" type="button">
             <span class="lv-icon">🍂</span>
             <span class="lv-info">
-              <div class="lv-name">World 2: Maple Town</div>
-              <div class="lv-meta">Medium • Goal: 💻 Study Laptop ($420)</div>
+              <div class="lv-name">Level 2: Maple Town</div>
+              <div class="lv-meta">Goal: 🎒 Travel Backpack ($340)</div>
             </span>
             <span class="lv-go">Play ▶</span>
           </button>
           <button class="level-card w3" data-level="2" type="button">
+            <span class="lv-icon">🏖️</span>
+            <span class="lv-info">
+              <div class="lv-name">Level 3: Coral Beach</div>
+              <div class="lv-meta">Goal: 💻 Study Laptop ($520)</div>
+            </span>
+            <span class="lv-go">Play ▶</span>
+          </button>
+          <button class="level-card w4" data-level="3" type="button">
+            <span class="lv-icon">🏔️</span>
+            <span class="lv-info">
+              <div class="lv-name">Level 4: Snow Peaks</div>
+              <div class="lv-meta">Goal: 🎸 Music Guitar ($720)</div>
+            </span>
+            <span class="lv-go">Play ▶</span>
+          </button>
+          <button class="level-card w5" data-level="4" type="button">
             <span class="lv-icon">🏰</span>
             <span class="lv-info">
-              <div class="lv-name">World 3: Rainbow Castle</div>
-              <div class="lv-meta">Challenge • Goal: 👑 Savings Crown ($720)</div>
+              <div class="lv-name">Level 5: Rainbow Castle</div>
+              <div class="lv-meta">Goal: 👑 Savings Crown ($950)</div>
             </span>
             <span class="lv-go">Play ▶</span>
           </button>
@@ -684,25 +745,37 @@
       'use strict';
 
       /* ======================================================================
-       * 1. WORLDS, QUIZ QUESTIONS & CARTOON CONSTANTS
+       * 1. UNIFIED PLAYER CONFIG, 5 WORLDS & QUIZ QUESTIONS
        * ====================================================================== */
       const VH = 540;
       const GROUND_Y = 438;
-      const GRAVITY = 1750;
-      const JUMP_V = -645;
-      const DOUBLE_JUMP_V = -575;
       const INK = '#20324a';
+
+      // Consistent player design & movement physics shared by ALL 5 levels
+      const PLAYER_CONFIG = {
+        w: 44,
+        h: 58,
+        maxSpeed: 320,
+        accel: 2200,
+        friction: 2400,
+        airAccel: 1650,
+        airFriction: 650,
+        gravity: 1750,
+        jumpV: -645,
+        doubleJumpV: -575,
+        coyoteTime: 0.11,
+        jumpBufferTime: 0.14
+      };
 
       const WORLDS = [
         {
           id: 1,
           name: 'Sunny Meadow',
-          badge: '🌳 World 1',
+          badge: '🌳 Level 1/5',
           goalIcon: '🚲',
           goalName: 'Shiny Bicycle',
           goalAmount: 180,
-          length: 4100,
-          speed: 285,
+          length: 3600,
           skyTop: '#56c2ff',
           skyMid: '#a7e8ff',
           skyBot: '#eefcff',
@@ -710,19 +783,17 @@
           hillNear: '#4dbb5f',
           groundTop: '#54cc59',
           groundBot: '#c98e4b',
-          accent: '#ffca28',
           rainbow: true,
           theme: 'meadow'
         },
         {
           id: 2,
           name: 'Maple Town',
-          badge: '🍂 World 2',
-          goalIcon: '💻',
-          goalName: 'Study Laptop',
-          goalAmount: 420,
-          length: 4700,
-          speed: 315,
+          badge: '🍂 Level 2/5',
+          goalIcon: '🎒',
+          goalName: 'Travel Backpack',
+          goalAmount: 340,
+          length: 3900,
           skyTop: '#ff9a62',
           skyMid: '#ffcf86',
           skyBot: '#fff4d4',
@@ -730,19 +801,53 @@
           hillNear: '#d67c3a',
           groundTop: '#6ec454',
           groundBot: '#a96e3c',
-          accent: '#ff7043',
           rainbow: false,
           theme: 'town'
         },
         {
           id: 3,
+          name: 'Coral Beach',
+          badge: '🏖️ Level 3/5',
+          goalIcon: '💻',
+          goalName: 'Study Laptop',
+          goalAmount: 520,
+          length: 4200,
+          skyTop: '#24c6dc',
+          skyMid: '#8ef0ff',
+          skyBot: '#fff9e6',
+          hillFar: '#46b8da',
+          hillNear: '#f7d58b',
+          groundTop: '#ffe08a',
+          groundBot: '#dfb263',
+          rainbow: false,
+          theme: 'beach'
+        },
+        {
+          id: 4,
+          name: 'Snow Peaks',
+          badge: '🏔️ Level 4/5',
+          goalIcon: '🎸',
+          goalName: 'Music Guitar',
+          goalAmount: 720,
+          length: 4500,
+          skyTop: '#5ca9e6',
+          skyMid: '#b9dcff',
+          skyBot: '#f5fbff',
+          hillFar: '#a8c6e8',
+          hillNear: '#d8e9fa',
+          groundTop: '#ffffff',
+          groundBot: '#8bb3d9',
+          rainbow: false,
+          theme: 'snow'
+        },
+        {
+          id: 5,
           name: 'Rainbow Castle',
-          badge: '🏰 World 3',
+          badge: '🏰 Level 5/5',
           goalIcon: '👑',
           goalName: 'Savings Crown',
-          goalAmount: 720,
-          length: 5200,
-          speed: 340,
+          goalAmount: 950,
+          length: 4800,
           skyTop: '#6b5ce7',
           skyMid: '#c48aff',
           skyBot: '#ffd1dc',
@@ -750,7 +855,6 @@
           hillNear: '#62b38f',
           groundTop: '#4fd18a',
           groundBot: '#7c5d8a',
-          accent: '#ffe066',
           rainbow: true,
           theme: 'castle'
         }
@@ -778,6 +882,26 @@
           tip: 'Awesome! Interest is a thank-you bonus that helps your savings snowball!'
         },
         {
+          q: '💡 Which of these is a "NEED" rather than a "WANT"?',
+          opts: [
+            'A shiny new video game',
+            'Healthy food and clean water',
+            'Fancy party sunglasses'
+          ],
+          ans: 1,
+          tip: 'Smart thinking! Taking care of Needs first keeps you healthy and safe!'
+        },
+        {
+          q: '💡 What does an Emergency Fund / Safety Shield help with?',
+          opts: [
+            'Surprise repairs or unexpected bills',
+            'Buying extra candy every hour',
+            'Making rain stop'
+          ],
+          ans: 0,
+          tip: 'Great! A safety net protects you when surprises happen!'
+        },
+        {
           q: '💡 You see a toy on "SALE!" that you don\'t really need. What\'s the smartest move?',
           opts: [
             'Spend every dollar in your wallet right away',
@@ -785,7 +909,7 @@
             'Break open your piggy bank immediately'
           ],
           ans: 1,
-          tip: 'Super Saver! Skipping unneeded "wants" keeps your goal within reach!'
+          tip: 'Super Saver! Skipping unneeded "wants" keeps your big goals within reach!'
         }
       ];
 
@@ -858,7 +982,8 @@
         tipTimer: 0,
         hero: {
           x: 160, y: GROUND_Y, vx: 0, vy: 0,
-          w: 44, h: 58,
+          w: PLAYER_CONFIG.w, h: PLAYER_CONFIG.h,
+          facing: 1,
           onGround: true, jumpsLeft: 2,
           coyote: 0, jumpBuffer: 0,
           invuln: 0, runPhase: 0, squash: 0
@@ -911,7 +1036,7 @@
         document.getElementById('hudGoalPct').textContent = pct + '%';
         document.getElementById('hudHearts').textContent =
           '❤️'.repeat(Math.max(0, state.hearts)) + '🤍'.repeat(Math.max(0, 3 - state.hearts));
-        document.getElementById('jumpBtn').classList.toggle('visible', state.mode === 'play');
+        document.getElementById('ctrlPad').classList.toggle('visible', state.mode === 'play');
       }
 
       function buildLevel(idx) {
@@ -924,11 +1049,17 @@
         state.hasShield = false;
         state.hero.x = 160;
         state.hero.y = GROUND_Y;
+        state.hero.vx = 0;
         state.hero.vy = 0;
+        state.hero.facing = 1;
         state.hero.onGround = true;
         state.hero.jumpsLeft = 2;
+        state.hero.coyote = 0;
+        state.hero.jumpBuffer = 0;
         state.hero.invuln = 0;
         state.hero.squash = 0;
+        touchInput.left = false;
+        touchInput.right = false;
         state.items = [];
         state.obstacles = [];
         state.banks = [];
@@ -981,7 +1112,7 @@
 
         // Generate obstacles & juicy coin/note arcs between start and goal
         let cursor = 760;
-        const obsSpacingBase = idx === 0 ? 370 : (idx === 1 ? 330 : 295);
+        const obsSpacingBase = [390, 360, 330, 310, 290][idx] || 300;
         while (cursor < w.length - 260) {
           // Keep safe breathing room around Savings Banks
           if (bankPositions.some(bx => Math.abs(cursor - bx) < 210)) {
@@ -1081,10 +1212,12 @@
 
       function requestJump() {
         if (state.mode !== 'play') return;
-        state.hero.jumpBuffer = 0.14;
+        state.hero.jumpBuffer = PLAYER_CONFIG.jumpBufferTime;
       }
 
       const keys = {};
+      const touchInput = { left: false, right: false };
+
       window.addEventListener('keydown', e => {
         if (state.mode === 'play' && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
           e.preventDefault();
@@ -1106,18 +1239,57 @@
       });
       window.addEventListener('keyup', e => { keys[e.code] = false; });
 
+      // Clear held keys on window blur so character never gets stuck walking!
+      window.addEventListener('blur', () => {
+        for (const k in keys) keys[k] = false;
+        touchInput.left = false;
+        touchInput.right = false;
+        document.getElementById('btnLeft').classList.remove('pressed');
+        document.getElementById('btnRight').classList.remove('pressed');
+      });
+
+      function bindHoldButton(btnId, dirKey) {
+        const el = document.getElementById(btnId);
+        if (!el) return;
+        const press = e => {
+          e.preventDefault();
+          e.stopPropagation();
+          Sound.ensure();
+          touchInput[dirKey] = true;
+          el.classList.add('pressed');
+          if (el.setPointerCapture && e.pointerId !== undefined) {
+            try { el.setPointerCapture(e.pointerId); } catch {}
+          }
+        };
+        const release = e => {
+          if (e) e.stopPropagation();
+          touchInput[dirKey] = false;
+          el.classList.remove('pressed');
+        };
+        el.addEventListener('pointerdown', press);
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointercancel', release);
+        el.addEventListener('lostpointercapture', release);
+      }
+      bindHoldButton('btnLeft', 'left');
+      bindHoldButton('btnRight', 'right');
+
+      const jumpBtnEl = document.getElementById('jumpBtn');
+      jumpBtnEl.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        Sound.ensure();
+        jumpBtnEl.classList.add('pressed');
+        requestJump();
+      });
+      jumpBtnEl.addEventListener('pointerup', () => jumpBtnEl.classList.remove('pressed'));
+      jumpBtnEl.addEventListener('pointercancel', () => jumpBtnEl.classList.remove('pressed'));
+
       canvas.addEventListener('pointerdown', e => {
         if (state.mode === 'play') {
           Sound.ensure();
           requestJump();
         }
-      });
-
-      document.getElementById('jumpBtn').addEventListener('pointerdown', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        Sound.ensure();
-        requestJump();
       });
 
       window.addEventListener('resize', resize);
@@ -1166,25 +1338,54 @@
         const w = getWorld();
         const h = state.hero;
 
-        // Horizontal auto-run + slight beginner-friendly player nudge
-        let speedMult = 1;
-        if (keys['ArrowRight'] || keys['KeyD']) speedMult = 1.2;
-        if (keys['ArrowLeft'] || keys['KeyA']) speedMult = 0.72;
-        h.x += w.speed * speedMult * dt;
-        h.runPhase += dt * 13 * speedMult;
+        // Smooth player-controlled Left / Right movement (identical across ALL 5 levels!)
+        const moveLeft = keys['ArrowLeft'] || keys['KeyA'] || touchInput.left;
+        const moveRight = keys['ArrowRight'] || keys['KeyD'] || touchInput.right;
+        const dir = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
 
-        // Keep hero comfortably left of center so obstacles ahead are super visible!
-        const desiredCam = h.x - Math.min(260, viewW * 0.28);
-        state.cameraX = Math.max(0, desiredCam);
+        const accel = h.onGround ? PLAYER_CONFIG.accel : PLAYER_CONFIG.airAccel;
+        const friction = h.onGround ? PLAYER_CONFIG.friction : PLAYER_CONFIG.airFriction;
 
-        // Coyote time & jump buffer
-        if (h.onGround) h.coyote = 0.1;
+        if (dir !== 0) {
+          h.vx += dir * accel * dt;
+          if (Math.abs(h.vx) > PLAYER_CONFIG.maxSpeed) {
+            h.vx = dir * PLAYER_CONFIG.maxSpeed;
+          }
+          h.facing = dir;
+        } else {
+          if (Math.abs(h.vx) <= friction * dt) {
+            h.vx = 0;
+          } else {
+            h.vx -= Math.sign(h.vx) * friction * dt;
+          }
+        }
+
+        h.x += h.vx * dt;
+        // Clamp player safely inside level boundaries
+        h.x = Math.max(48, Math.min(w.length + 120, h.x));
+
+        // Walk/run animation smoothly scaled to current velocity
+        if (h.onGround && Math.abs(h.vx) > 12) {
+          h.runPhase += dt * (Math.abs(h.vx) / PLAYER_CONFIG.maxSpeed) * 14;
+        } else if (h.onGround) {
+          h.runPhase = 0;
+        }
+
+        // Smooth bidirectional camera tracking with forward look-ahead
+        const maxCam = Math.max(0, w.length + 220 - viewW);
+        const lookAhead = h.facing * Math.min(90, viewW * 0.1);
+        const desiredCam = h.x + lookAhead - viewW * 0.36;
+        const clampedCam = Math.max(0, Math.min(maxCam, desiredCam));
+        state.cameraX += (clampedCam - state.cameraX) * Math.min(1, dt * 8.5);
+
+        // Coyote time & jump buffer (identical across ALL 5 levels!)
+        if (h.onGround) h.coyote = PLAYER_CONFIG.coyoteTime;
         else h.coyote = Math.max(0, h.coyote - dt);
 
         if (h.jumpBuffer > 0) {
           h.jumpBuffer -= dt;
           if (h.coyote > 0) {
-            h.vy = JUMP_V;
+            h.vy = PLAYER_CONFIG.jumpV;
             h.onGround = false;
             h.coyote = 0;
             h.jumpsLeft = 1;
@@ -1193,7 +1394,7 @@
             Sound.jump(false);
             spawnBurst(h.x, h.y, ['#fff', '#d9f7b5'], 6);
           } else if (h.jumpsLeft > 0) {
-            h.vy = DOUBLE_JUMP_V;
+            h.vy = PLAYER_CONFIG.doubleJumpV;
             h.jumpsLeft = 0;
             h.jumpBuffer = 0;
             h.squash = 0.32;
@@ -1203,7 +1404,7 @@
         }
 
         // Gravity & Landing
-        h.vy += GRAVITY * dt;
+        h.vy += PLAYER_CONFIG.gravity * dt;
         h.y += h.vy * dt;
         if (h.y >= GROUND_Y) {
           if (!h.onGround && h.vy > 220) h.squash = -0.22;
@@ -1259,6 +1460,7 @@
             obs.hit = true;
             h.invuln = 1.2;
             h.vy = -260;
+            h.vx = -h.facing * 145;
             if (state.hasShield) {
               state.hasShield = false;
               Sound.shield();
@@ -1505,23 +1707,55 @@
         ctx.save();
         ctx.translate(x, groundY);
         ctx.scale(s, s);
-        ctx.fillStyle = '#8d5b35';
         ctx.strokeStyle = INK;
         ctx.lineWidth = 3;
-        ctx.fillRect(-9, -56, 18, 56);
-        ctx.strokeRect(-9, -56, 18, 56);
 
-        const col = theme === 'town' ? '#ff9f43' : (theme === 'castle' ? '#58c7a3' : '#40c057');
-        const hi = theme === 'town' ? '#ffd166' : (theme === 'castle' ? '#8ce8ca' : '#69db7c');
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.arc(0, -76, 34, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = hi;
-        ctx.beginPath();
-        ctx.arc(-10, -86, 14, 0, Math.PI * 2);
-        ctx.fill();
+        if (theme === 'beach') {
+          // Cute curved palm tree
+          ctx.fillStyle = '#a47148';
+          ctx.fillRect(-7, -74, 14, 74);
+          ctx.strokeRect(-7, -74, 14, 74);
+          ctx.fillStyle = '#2ecc71';
+          for (let i = -2; i <= 2; i++) {
+            ctx.beginPath();
+            ctx.ellipse(i * 13, -78 + Math.abs(i) * 5, 22, 9, i * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else if (theme === 'snow') {
+          // Crisp snowy pine tree
+          ctx.fillStyle = '#7f5539';
+          ctx.fillRect(-8, -32, 16, 32);
+          ctx.strokeRect(-8, -32, 16, 32);
+          ctx.fillStyle = '#2f9e73';
+          ctx.beginPath();
+          ctx.moveTo(-32, -28); ctx.lineTo(0, -82); ctx.lineTo(32, -28); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-24, -62); ctx.lineTo(0, -106); ctx.lineTo(24, -62); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          // Snow cap
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(-12, -84); ctx.lineTo(0, -106); ctx.lineTo(12, -84); ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#8d5b35';
+          ctx.fillRect(-9, -56, 18, 56);
+          ctx.strokeRect(-9, -56, 18, 56);
+
+          const col = theme === 'town' ? '#ff9f43' : (theme === 'castle' ? '#58c7a3' : '#40c057');
+          const hi = theme === 'town' ? '#ffd166' : (theme === 'castle' ? '#8ce8ca' : '#69db7c');
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(0, -76, 34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = hi;
+          ctx.beginPath();
+          ctx.arc(-10, -86, 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
 
@@ -1768,10 +2002,15 @@
 
         const sx = h.x - state.cameraX;
         const sy = h.y;
+        const isMoving = Math.abs(h.vx) > 12;
+        const idleBreath = !isMoving && h.onGround ? Math.sin(time * 3.8) * 1.6 : 0;
+        const tilt = (h.vx / PLAYER_CONFIG.maxSpeed) * 0.08;
+        const blink = Math.sin(time * 1.9) > 0.96;
+
         ctx.save();
         ctx.translate(sx, sy);
 
-        // Ground shadow
+        // Ground shadow (consistent across all 5 levels)
         const alt = Math.max(0, GROUND_Y - sy);
         const shScale = Math.max(0.35, 1 - alt / 260);
         ctx.fillStyle = 'rgba(20, 40, 30, 0.25)';
@@ -1779,18 +2018,24 @@
         ctx.ellipse(0, alt + 2, 22 * shScale, 7 * shScale, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Squash & stretch
+        // Facing flip, gentle lean, and squash & stretch
+        ctx.scale(h.facing, 1);
+        ctx.rotate(tilt * h.facing);
         ctx.scale(1 - h.squash * 0.45, 1 + h.squash * 0.55);
+        ctx.translate(0, idleBreath);
         ctx.strokeStyle = INK;
         ctx.lineWidth = 3.2;
 
-        // Running legs
-        const swing = h.onGround ? Math.sin(h.runPhase) * 10 : 8;
+        // Running legs & cute red sneakers
+        const swing = h.onGround && isMoving ? Math.sin(h.runPhase) * 10 : (h.onGround ? 0 : 7);
         ctx.fillStyle = '#2563eb';
-        roundRect(-12, -18 + swing * 0.4, 11, 18, 5); ctx.fill(); ctx.stroke();
-        roundRect(2, -18 - swing * 0.4, 11, 18, 5); ctx.fill(); ctx.stroke();
+        roundRect(-12, -18 + swing * 0.4, 11, 16, 5); ctx.fill(); ctx.stroke();
+        roundRect(2, -18 - swing * 0.4, 11, 16, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff5d5d';
+        roundRect(-13, -6 + swing * 0.4, 14, 7, 3.5); ctx.fill(); ctx.stroke();
+        roundRect(1, -6 - swing * 0.4, 14, 7, 3.5); ctx.fill(); ctx.stroke();
 
-        // Mini piggy backpack!
+        // Signature pink mini piggy backpack!
         ctx.fillStyle = '#ff6b9e';
         roundRect(-25, -42, 16, 22, 7); ctx.fill(); ctx.stroke();
 
@@ -1798,13 +2043,17 @@
         ctx.fillStyle = '#ffca28';
         roundRect(-16, -44, 32, 28, 10); ctx.fill(); ctx.stroke();
 
+        // Small swinging arm
+        ctx.fillStyle = '#ffca28';
+        roundRect(-4 - swing * 0.35, -39, 10, 16, 5); ctx.fill(); ctx.stroke();
+
         // Head
         ctx.fillStyle = '#ffdbba';
         ctx.beginPath();
         ctx.arc(0, -56, 17, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
 
-        // Cute red cap
+        // Cute red cap facing forward
         ctx.fillStyle = '#ff5d5d';
         ctx.beginPath();
         ctx.arc(0, -60, 17, Math.PI, 0);
@@ -1813,11 +2062,21 @@
         ctx.fillRect(-2, -62, 23, 6);
         ctx.strokeRect(-2, -62, 23, 6);
 
-        // Happy eyes & rosy cheek
+        // Happy eyes (with gentle blink!) & rosy cheek
         ctx.fillStyle = INK;
-        ctx.beginPath();
-        ctx.arc(6, -55, 2.7, 0, Math.PI * 2);
-        ctx.fill();
+        if (blink) {
+          ctx.beginPath();
+          ctx.moveTo(3, -55); ctx.lineTo(10, -55);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(6.5, -55, 2.7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(7.4, -56, 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.fillStyle = 'rgba(255, 107, 158, 0.55)';
         ctx.beginPath();
         ctx.arc(10, -49, 3.5, 0, Math.PI * 2);
@@ -2246,7 +2505,7 @@
         });
 
         const nextBtn = document.getElementById('btnNextWorld');
-        nextBtn.textContent = state.worldIdx < WORLDS.length - 1 ? 'Next World ➡️' : 'See My Trophy! 🏆';
+        nextBtn.textContent = state.worldIdx < WORLDS.length - 1 ? `Next Level (${state.worldIdx + 2}/5) ➡️` : 'See My Trophy! 🏆';
         document.getElementById('levelOverlay').classList.add('open');
         updateHUD();
       }
@@ -2255,13 +2514,13 @@
         state.mode = 'end';
         saveBest(state.bank);
         const best = loadBest();
-        const stars = !won ? (state.bank >= 150 ? '⭐⭐' : '⭐') : (state.bank >= 700 ? '⭐⭐⭐' : '⭐⭐');
+        const stars = !won ? (state.bank >= 200 ? '⭐⭐' : '⭐') : (state.bank >= 950 ? '⭐⭐⭐' : '⭐⭐');
 
         document.getElementById('endEmoji').textContent = won ? '🏆👑' : '🐷💪';
         document.getElementById('endStars').textContent = stars;
         document.getElementById('endTitle').textContent = won ? 'Money-Saving Champion!' : 'Great Saving Try!';
         document.getElementById('endDesc').textContent = won
-          ? 'You mastered saving, skipped impulse buys, and completed all 3 worlds!'
+          ? 'You mastered saving, skipped impulse buys, and completed all 5 levels!'
           : `Surprise bills bumped you out—but EVERY dollar in your Bank ($${state.bank}) stayed safe!`;
         document.getElementById('endBank').textContent = `$${state.bank}`;
         document.getElementById('endBonus').textContent = `$${state.totalBonus}`;
