@@ -1792,50 +1792,72 @@
           return;
         }
 
-        // Generate obstacles & juicy coin/note arcs for Levels 1, 3, 4, 5
-        let cursor = 760;
-        const obsSpacingBase = [390, 360, 330, 310, 290][idx] || 300;
-        while (cursor < w.length - 260) {
+        // Generate difficulty-scaled static & moving obstacles for Levels 1 & 4 (with safe spacing!)
+        let cursor = 800;
+        const obsSpacingBase = [450, 410, 380, 355, 330][idx] || 360;
+        const moveChance = [0.22, 0.45, 0.55, 0.65, 0.75][idx] || 0.4;
+        let obsCount = 0;
+        while (cursor < w.length - 280) {
           // Keep safe breathing room around Savings Banks
-          if (bankPositions.some(bx => Math.abs(cursor - bx) < 210)) {
-            // Put a welcoming stack of coins leading into the piggy bank!
+          if (bankPositions.some(bx => Math.abs(cursor - bx) < 220)) {
             state.items.push({ x: cursor, y: GROUND_Y - 55, type: 'gold', val: 10, bob: cursor * 0.01 });
-            cursor += 110;
+            cursor += 120;
             continue;
           }
 
-          // Pick obstacle type
           const r = Math.random();
+          const isMoving = Math.random() < moveChance;
           let obs;
           if (r < 0.42) {
-            obs = { x: cursor, y: GROUND_Y, w: 48, h: 48, kind: 'sale', label: 'SALE!' };
+            obs = {
+              x: cursor, baseX: cursor, y: GROUND_Y, baseY: GROUND_Y,
+              w: 48, h: 48, kind: 'sale', label: 'SALE!',
+              moveType: isMoving ? 'patrol' : null,
+              range: 55 + idx * 5, speed: 58 + idx * 5,
+              dir: obsCount % 2 === 0 ? 1 : -1, phase: obsCount * 0.9, hit: false
+            };
           } else if (r < 0.75) {
-            obs = { x: cursor, y: GROUND_Y, w: 44, h: 44, kind: 'bill', label: 'BILL!' };
+            obs = {
+              x: cursor, baseX: cursor, y: GROUND_Y, baseY: GROUND_Y,
+              w: 44, h: 44, kind: 'bill', label: 'BILL!',
+              moveType: isMoving ? 'roll' : null,
+              range: 60 + idx * 5, speed: 62 + idx * 5,
+              dir: obsCount % 2 === 0 ? 1 : -1, phase: obsCount * 1.1, hit: false
+            };
           } else {
-            obs = { x: cursor, y: GROUND_Y, w: 50, h: 40, kind: 'fee', label: 'FEE!' };
+            const bobbing = isMoving && idx >= 1;
+            obs = {
+              x: cursor, baseX: cursor,
+              y: bobbing ? GROUND_Y - 82 : GROUND_Y,
+              baseY: bobbing ? GROUND_Y - 82 : GROUND_Y,
+              w: 46, h: bobbing ? 44 : 40, kind: 'fee', label: 'FEE!',
+              moveType: bobbing ? 'bob' : null,
+              range: 38, speed: 1.8 + idx * 0.12,
+              dir: 1, phase: obsCount * 1.3, hit: false
+            };
           }
-          obs.hit = false;
+          obsCount++;
           state.obstacles.push(obs);
 
           // Guiding rainbow arc of coins / currency notes OVER the obstacle!
-          state.items.push({ x: cursor - 75, y: GROUND_Y - 72, type: 'silver', val: 5, bob: 0 });
+          state.items.push({ x: cursor - 78, y: GROUND_Y - 72, type: 'silver', val: 5, bob: 0 });
           state.items.push({
             x: cursor,
-            y: GROUND_Y - 122,
+            y: obs.moveType === 'bob' ? GROUND_Y - 185 : GROUND_Y - 126,
             type: Math.random() < 0.48 ? (Math.random() < 0.32 ? 'note50' : 'note25') : 'gold',
-            val: 0, // assigned below
+            val: 0,
             bob: 1
           });
           const mid = state.items[state.items.length - 1];
           mid.val = mid.type === 'note50' ? 50 : (mid.type === 'note25' ? 25 : 10);
-          state.items.push({ x: cursor + 75, y: GROUND_Y - 72, type: 'gold', val: 10, bob: 2 });
+          state.items.push({ x: cursor + 78, y: GROUND_Y - 72, type: 'gold', val: 10, bob: 2 });
 
           // Occasional Shield pickup (Safety Net!)
-          if (Math.random() < 0.2 && !state.items.some(it => it.type === 'shield' && Math.abs(it.x - cursor) < 700)) {
-            state.items.push({ x: cursor + 150, y: GROUND_Y - 145, type: 'shield', val: 0, bob: 0.5 });
+          if (Math.random() < 0.24 && !state.items.some(it => it.type === 'shield' && Math.abs(it.x - cursor) < 680)) {
+            state.items.push({ x: cursor + 150, y: GROUND_Y - 140, type: 'shield', val: 0, bob: 0.5 });
           }
 
-          cursor += obsSpacingBase + Math.random() * 145;
+          cursor += obsSpacingBase + Math.random() * 140;
         }
 
         updateHUD();
