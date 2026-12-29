@@ -138,6 +138,50 @@
       transition: width 0.25s ease;
     }
 
+    /* Dual simultaneous savings targets (Level 2) */
+    #dualGoals {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #dualGoals.show { display: inline-flex; }
+    .dual-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 252, 242, 0.96);
+      border: 3px solid var(--navy);
+      box-shadow: 0 4px 0 rgba(32, 50, 74, 0.25);
+      font-size: 0.78rem;
+      font-weight: 900;
+      white-space: nowrap;
+      transition: transform 0.16s ease, background 0.2s ease;
+    }
+    .dual-pill.pop { transform: scale(1.14); }
+    .dual-pill.done {
+      background: #d3fce3;
+      border-color: #1c8549;
+      color: #0e5a2f;
+    }
+    .dual-bar {
+      width: 62px;
+      height: 11px;
+      background: #e1ebf3;
+      border-radius: 999px;
+      border: 2px solid var(--navy);
+      overflow: hidden;
+    }
+    .dual-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .dual-fill.a { background: linear-gradient(90deg, #ffca28 0%, #2ecc71 100%); }
+    .dual-fill.b { background: linear-gradient(90deg, #74c9ff 0%, #38a9f8 100%); }
+
     .round-btn {
       width: 40px;
       height: 40px;
@@ -701,10 +745,22 @@
         <div class="pill bank" id="hudBank" title="Money safely saved in your Savings Bank!">🐷 $0</div>
       </div>
       <div class="hud-group">
-        <div class="goal-wrap" title="Progress toward this level's savings goal">
+        <div class="goal-wrap" id="singleGoalWrap" title="Progress toward this level's savings goal">
           <span id="hudGoalIcon">🚲</span>
           <div class="goal-bar"><div class="goal-fill" id="hudGoalFill"></div></div>
           <span id="hudGoalPct">0%</span>
+        </div>
+        <div id="dualGoals" aria-label="Dual savings targets">
+          <div class="dual-pill" id="dualPillA">
+            <span id="dualIconA">🎒</span>
+            <div class="dual-bar"><div class="dual-fill a" id="dualFillA"></div></div>
+            <span id="dualTxtA">$0/$120</span>
+          </div>
+          <div class="dual-pill" id="dualPillB">
+            <span id="dualIconB">📚</span>
+            <div class="dual-bar"><div class="dual-fill b" id="dualFillB"></div></div>
+            <span id="dualTxtB">$0/$100</span>
+          </div>
         </div>
         <div class="pill hearts" id="hudHearts">❤️❤️❤️</div>
         <button class="round-btn" id="btnPause" type="button" title="Pause" aria-label="Pause">⏸️</button>
@@ -912,9 +968,13 @@
           badge: '🍂 Level 2/5',
           difficulty: 'Medium',
           diffClass: 'diff-medium',
-          goalIcon: '🎒',
-          goalName: 'Travel Backpack',
-          goalAmount: 340,
+          goalIcon: '🎒📚',
+          goalName: 'Backpack & Books',
+          goalAmount: 220,
+          dualTargets: {
+            a: { icon: '🎒', name: 'Backpack', goal: 120 },
+            b: { icon: '📚', name: 'Books', goal: 100 }
+          },
           length: 3900,
           skyTop: '#ff9a62',
           skyMid: '#ffcf86',
@@ -1109,6 +1169,11 @@
         levelBonus: 0,
         hearts: 3,
         hasShield: false,
+        goalA: 0,
+        goalB: 0,
+        goalADone: false,
+        goalBDone: false,
+        goalBumpCd: 0,
         quizAnswered: false,
         tipTimer: 0,
         hero: {
@@ -1156,15 +1221,92 @@
         setTimeout(() => el.classList.remove('pop'), 180);
       }
 
+      function addDualSavings(target, amount, x, y, silent = false) {
+        const w = getWorld();
+        if (!w.dualTargets) return;
+        const dt = w.dualTargets;
+        let toA = target === 'a' ? amount : 0;
+        let toB = target === 'b' ? amount : 0;
+        if (target === 'both') {
+          if (state.goalA < dt.a.goal && state.goalB < dt.b.goal) {
+            toA = Math.ceil(amount / 2);
+            toB = amount - toA;
+          } else if (state.goalA < dt.a.goal) {
+            toA = amount;
+          } else {
+            toB = amount;
+          }
+        }
+        // Smart overflow: once one target is full, extra coins help finish the other!
+        if (state.goalA + toA > dt.a.goal) {
+          const extra = state.goalA + toA - dt.a.goal;
+          toA -= extra;
+          toB += extra;
+        }
+        if (state.goalB + toB > dt.b.goal) {
+          const extra = state.goalB + toB - dt.b.goal;
+          toB -= extra;
+          toA += extra;
+        }
+        state.goalA = Math.min(dt.a.goal, state.goalA + toA);
+        state.goalB = Math.min(dt.b.goal, state.goalB + toB);
+
+        if (toA > 0) popPill('dualPillA');
+        if (toB > 0) popPill('dualPillB');
+
+        if (!state.goalADone && state.goalA >= dt.a.goal) {
+          state.goalADone = true;
+          Sound.bank();
+          spawnBurst(x, y - 30, ['#2ecc71', '#ffe066', '#fff'], 18);
+          addPopup(x, y - 62, `${dt.a.icon} ${dt.a.name} FUNDED! ✅`, '#65f59c', true);
+          showTip(`🎉 Target 1 Complete! ${dt.a.icon} ${dt.a.name} is fully saved!`, 'good');
+        }
+        if (!state.goalBDone && state.goalB >= dt.b.goal) {
+          state.goalBDone = true;
+          Sound.bank();
+          spawnBurst(x, y - 30, ['#38a9f8', '#ffe066', '#fff'], 18);
+          addPopup(x, y - 62, `${dt.b.icon} ${dt.b.name} FUNDED! ✅`, '#74d0ff', true);
+          showTip(`🎉 Target 2 Complete! ${dt.b.icon} ${dt.b.name} is fully saved!`, 'good');
+        }
+        if (!silent && toA > 0 && toB === 0 && !state.goalADone) {
+          addPopup(x, y - 14, `+$${amount} ${dt.a.icon}`, '#65f59c', true);
+        } else if (!silent && toB > 0 && toA === 0 && !state.goalBDone) {
+          addPopup(x, y - 14, `+$${amount} ${dt.b.icon}`, '#74d0ff', true);
+        }
+      }
+
       function updateHUD() {
         const w = getWorld();
         document.getElementById('hudLevel').textContent = w.badge;
         document.getElementById('hudWallet').textContent = `💵 $${state.wallet}`;
         document.getElementById('hudBank').textContent = `🐷 $${state.bank}`;
-        document.getElementById('hudGoalIcon').textContent = w.goalIcon;
-        const pct = Math.min(100, Math.round((state.bank / w.goalAmount) * 100));
-        document.getElementById('hudGoalFill').style.width = pct + '%';
-        document.getElementById('hudGoalPct').textContent = pct + '%';
+
+        const singleWrap = document.getElementById('singleGoalWrap');
+        const dualWrap = document.getElementById('dualGoals');
+        if (w.dualTargets) {
+          singleWrap.style.display = 'none';
+          dualWrap.classList.add('show');
+          const dA = w.dualTargets.a;
+          const dB = w.dualTargets.b;
+          const pA = Math.min(100, Math.round((state.goalA / dA.goal) * 100));
+          const pB = Math.min(100, Math.round((state.goalB / dB.goal) * 100));
+          document.getElementById('dualIconA').textContent = state.goalA >= dA.goal ? '✅' : dA.icon;
+          document.getElementById('dualFillA').style.width = pA + '%';
+          document.getElementById('dualTxtA').textContent = `$${state.goalA}/$${dA.goal}`;
+          document.getElementById('dualPillA').classList.toggle('done', state.goalA >= dA.goal);
+          document.getElementById('dualIconB').textContent = state.goalB >= dB.goal ? '✅' : dB.icon;
+          document.getElementById('dualFillB').style.width = pB + '%';
+          document.getElementById('dualTxtB').textContent = `$${state.goalB}/$${dB.goal}`;
+          document.getElementById('dualPillB').classList.toggle('done', state.goalB >= dB.goal);
+        } else {
+          singleWrap.style.display = 'inline-flex';
+          dualWrap.classList.remove('show');
+          document.getElementById('hudGoalIcon').textContent = w.goalIcon;
+          const pct = Math.min(100, Math.round((state.bank / w.goalAmount) * 100));
+          document.getElementById('hudGoalFill').style.width = pct + '%';
+          document.getElementById('hudGoalPct').textContent = pct + '%';
+        }
+
         document.getElementById('hudHearts').textContent =
           '❤️'.repeat(Math.max(0, state.hearts)) + '🤍'.repeat(Math.max(0, 3 - state.hearts));
         document.getElementById('ctrlPad').classList.toggle('visible', state.mode === 'play');
@@ -1178,6 +1320,11 @@
         state.levelCoins = 0;
         state.levelBonus = 0;
         state.hasShield = false;
+        state.goalA = 0;
+        state.goalB = 0;
+        state.goalADone = false;
+        state.goalBDone = false;
+        state.goalBumpCd = 0;
         state.hero.x = 160;
         state.hero.y = GROUND_Y;
         state.hero.vx = 0;
@@ -1226,7 +1373,7 @@
         }
         state.items.push({ x: 615, y: GROUND_Y - 96, type: 'note25', val: 25, bob: 0.3 });
 
-        // Place 2-3 Savings Bank checkpoints evenly across the level
+        // Place 2 Savings Bank checkpoints evenly across the level
         const bankPositions = [
           Math.round(w.length * 0.34),
           Math.round(w.length * 0.67)
@@ -1241,7 +1388,72 @@
           x: w.length, y: GROUND_Y, kind: 'goal', used: false, bounce: 0, label: w.goalName
         });
 
-        // Generate obstacles & juicy coin/note arcs between start and goal
+        // Special handcrafted Level 2: TWO simultaneous savings targets + simple moving obstacles!
+        if (w.dualTargets) {
+          // Friendly opening trail showing BOTH money colors right away!
+          state.items.push(
+            { x: 350, y: GROUND_Y - 56, type: 'gold', val: 10, bob: 0, goal: 'a' },
+            { x: 410, y: GROUND_Y - 56, type: 'gold', val: 10, bob: 0.5, goal: 'a' },
+            { x: 485, y: GROUND_Y - 56, type: 'bookCoin', val: 15, bob: 1.0, goal: 'b' },
+            { x: 545, y: GROUND_Y - 56, type: 'bookCoin', val: 15, bob: 1.5, goal: 'b' },
+            { x: 630, y: GROUND_Y - 102, type: 'note25', val: 25, bob: 0.4, goal: 'a' },
+            { x: 705, y: GROUND_Y - 102, type: 'bookNote', val: 30, bob: 1.1, goal: 'b' }
+          );
+
+          // Simple, slow, easy-to-read moving obstacles with generous arcs above them!
+          const l2Hazards = [
+            { x: 960,  kind: 'sale', label: 'SALE!', moveType: 'patrol', range: 75, speed: 68,  w: 54, h: 48 },
+            { x: 1580, kind: 'fee',  label: 'FEE!',  moveType: 'bob',    range: 46, speed: 2.1, w: 46, h: 46, baseY: GROUND_Y - 82 },
+            { x: 1960, kind: 'bill', label: 'BILL!', moveType: 'roll',   range: 85, speed: 78,  w: 44, h: 44 },
+            { x: 2360, kind: 'sale', label: 'SALE!', moveType: 'patrol', range: 70, speed: 72,  w: 54, h: 48 },
+            { x: 2920, kind: 'fee',  label: 'FEE!',  moveType: 'bob',    range: 48, speed: 2.3, w: 46, h: 46, baseY: GROUND_Y - 86 },
+            { x: 3310, kind: 'bill', label: 'BILL!', moveType: 'roll',   range: 80, speed: 82,  w: 44, h: 44 }
+          ];
+          l2Hazards.forEach((hz, i) => {
+            state.obstacles.push({
+              x: hz.x,
+              baseX: hz.x,
+              y: hz.baseY || GROUND_Y,
+              baseY: hz.baseY || GROUND_Y,
+              w: hz.w,
+              h: hz.h,
+              kind: hz.kind,
+              label: hz.label,
+              moveType: hz.moveType,
+              range: hz.range,
+              speed: hz.speed,
+              dir: i % 2 === 0 ? 1 : -1,
+              phase: i * 1.2,
+              hit: false
+            });
+            // Easy guiding reward arc directly over each moving hazard
+            const isBook = i % 2 === 1;
+            state.items.push(
+              { x: hz.x - 85, y: GROUND_Y - 70, type: isBook ? 'bookCoin' : 'gold', val: isBook ? 15 : 10, bob: 0.2, goal: isBook ? 'b' : 'a' },
+              { x: hz.x,      y: hz.moveType === 'bob' ? GROUND_Y - 190 : GROUND_Y - 130, type: isBook ? 'bookNote' : 'note25', val: isBook ? 30 : 25, bob: 1.0, goal: isBook ? 'b' : 'a' },
+              { x: hz.x + 85, y: GROUND_Y - 70, type: isBook ? 'bookCoin' : 'gold', val: isBook ? 15 : 10, bob: 1.8, goal: isBook ? 'b' : 'a' }
+            );
+          });
+
+          // Extra welcoming coin clusters near the two Piggy Banks & a Bubble Shield!
+          state.items.push(
+            { x: 1185, y: GROUND_Y - 62, type: 'gold', val: 10, bob: 0.3, goal: 'a' },
+            { x: 1245, y: GROUND_Y - 96, type: 'shield', val: 0, bob: 0.8 },
+            { x: 1410, y: GROUND_Y - 58, type: 'bookCoin', val: 15, bob: 1.1, goal: 'b' },
+            { x: 2520, y: GROUND_Y - 60, type: 'gold', val: 10, bob: 0.6, goal: 'a' },
+            { x: 2740, y: GROUND_Y - 60, type: 'bookCoin', val: 15, bob: 1.3, goal: 'b' },
+            // Bonus catch-up coins right before the Goal Bank so finishing both targets is easy!
+            { x: 3560, y: GROUND_Y - 56, type: 'note25', val: 25, bob: 0.2, goal: 'a' },
+            { x: 3630, y: GROUND_Y - 56, type: 'bookNote', val: 30, bob: 0.9, goal: 'b' },
+            { x: 3710, y: GROUND_Y - 92, type: 'gold', val: 10, bob: 1.5, goal: 'a' },
+            { x: 3775, y: GROUND_Y - 92, type: 'bookCoin', val: 15, bob: 2.0, goal: 'b' }
+          );
+
+          updateHUD();
+          return;
+        }
+
+        // Generate obstacles & juicy coin/note arcs for Levels 1, 3, 4, 5
         let cursor = 760;
         const obsSpacingBase = [390, 360, 330, 310, 290][idx] || 300;
         while (cursor < w.length - 260) {
@@ -1591,6 +1803,24 @@
         }
         h.squash *= Math.pow(0.05, dt);
         if (h.invuln > 0) h.invuln = Math.max(0, h.invuln - dt);
+        if (state.goalBumpCd > 0) state.goalBumpCd = Math.max(0, state.goalBumpCd - dt);
+
+        // Animate simple moving obstacles (Level 2 & beyond!)
+        for (const obs of state.obstacles) {
+          if (!obs.moveType) continue;
+          if (obs.moveType === 'patrol' || obs.moveType === 'roll') {
+            obs.x += obs.dir * obs.speed * dt;
+            if (obs.x > obs.baseX + obs.range) {
+              obs.x = obs.baseX + obs.range;
+              obs.dir = -1;
+            } else if (obs.x < obs.baseX - obs.range) {
+              obs.x = obs.baseX - obs.range;
+              obs.dir = 1;
+            }
+          } else if (obs.moveType === 'bob') {
+            obs.y = obs.baseY + Math.sin(time * obs.speed + obs.phase) * obs.range;
+          }
+        }
 
         // Hero bounding box (forgiving slightly smaller hitbox!)
         const hx1 = h.x - 16, hx2 = h.x + 16;
@@ -1611,13 +1841,20 @@
               state.wallet += it.val;
               state.totalCoins++;
               state.levelCoins++;
-              if (it.type.startsWith('note')) {
+              if (w.dualTargets) {
+                addDualSavings(it.goal || 'both', it.val, it.x, iy);
+              }
+              if (it.type === 'bookNote' || it.type === 'bookCoin') {
+                it.type === 'bookNote' ? Sound.note() : Sound.coin();
+                if (!w.dualTargets) addPopup(it.x, iy - 12, `+$${it.val}`, '#74d0ff', it.type === 'bookNote');
+                spawnBurst(it.x, iy, ['#38a9f8', '#b5ecff', '#ffe066'], it.type === 'bookNote' ? 10 : 6);
+              } else if (it.type.startsWith('note')) {
                 Sound.note();
-                addPopup(it.x, iy - 12, `+$${it.val}`, '#65f59c', true);
+                if (!w.dualTargets) addPopup(it.x, iy - 12, `+$${it.val}`, '#65f59c', true);
                 spawnBurst(it.x, iy, ['#2ecc71', '#b5ffd1', '#ffe066'], 10);
               } else {
                 Sound.coin();
-                addPopup(it.x, iy - 10, `+$${it.val}`, '#ffe066', false);
+                if (!w.dualTargets) addPopup(it.x, iy - 10, `+$${it.val}`, '#ffe066', false);
                 spawnBurst(it.x, iy, ['#ffca28', '#fff5b8'], 6);
               }
               popPill('hudWallet');
@@ -1684,6 +1921,9 @@
             popPill('hudBank');
 
             if (bk.kind === 'piggy') {
+              if (w.dualTargets && bonus > 0) {
+                addDualSavings('both', bonus, bk.x, bk.y - 70, true);
+              }
               addPopup(bk.x, bk.y - 102, bonus > 0 ? `SAVED $${deposit} (+$${bonus}!)` : 'SAFE BANK! 🐷', '#ff85b3', true);
               showTip(
                 bonus > 0
@@ -1697,6 +1937,26 @@
               }
               updateHUD();
             } else {
+              // On Level 2 dual-target mode, celebrate completing both targets first!
+              if (w.dualTargets) {
+                if (bonus > 0) addDualSavings('both', bonus, bk.x, bk.y - 70, true);
+                const needA = Math.max(0, w.dualTargets.a.goal - state.goalA);
+                const needB = Math.max(0, w.dualTargets.b.goal - state.goalB);
+                if (needA > 0 || needB > 0) {
+                  bk.used = false;
+                  if (state.goalBumpCd <= 0) {
+                    state.goalBumpCd = 1.6;
+                    const parts = [];
+                    if (needA > 0) parts.push(`${w.dualTargets.a.icon} $${needA} more`);
+                    if (needB > 0) parts.push(`${w.dualTargets.b.icon} $${needB} more`);
+                    showTip(`Almost there! Grab ${parts.join(' & ')} nearby to finish both goals!`, 'warn');
+                    addPopup(bk.x, bk.y - 110, 'Need Both Goals!', '#ffd166', true);
+                    Sound.bump();
+                  }
+                  updateHUD();
+                  continue;
+                }
+              }
               // Goal Bank reached -> Level Complete!
               updateHUD();
               openLevelComplete();
@@ -2009,6 +2269,42 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(is50 ? '$50' : '$25', 0, 1);
+        } else if (it.type === 'bookCoin') {
+          // Bright sky-blue coin for Target B (Books Fund)
+          const spin = Math.abs(Math.cos(time * 4 + it.bob)) * 0.45 + 0.55;
+          ctx.scale(spin, 1);
+          ctx.fillStyle = '#4dabf7';
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#1c7ed6';
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e7f5ff';
+          ctx.font = '900 13px "Trebuchet MS", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('$15', 0, 1);
+        } else if (it.type === 'bookNote') {
+          // Sky-blue fluttering $30 note for Target B (Books Fund)
+          ctx.rotate(Math.sin(time * 5 + it.bob) * 0.14);
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 3.2;
+          roundRect(-25, -14, 50, 28, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(-12, -12, 24, 24);
+          ctx.fillStyle = INK;
+          ctx.font = '900 13px "Trebuchet MS", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('$30', 0, 1);
         } else if (it.type === 'shield') {
           // Glowing bubble shield
           ctx.fillStyle = 'rgba(116, 201, 255, 0.35)';
@@ -2028,7 +2324,31 @@
 
       function drawObstacle(obs, time) {
         const sx = obs.x - state.cameraX;
-        if (sx < -80 || sx > viewW + 80) return;
+        if (sx < -120 || sx > viewW + 120) return;
+
+        // Draw clear subtle track guide for moving ground hazards so beginners can read their path!
+        if (obs.moveType === 'patrol' || obs.moveType === 'roll') {
+          const tx1 = obs.baseX - obs.range - state.cameraX;
+          const tx2 = obs.baseX + obs.range - state.cameraX;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([8, 8]);
+          ctx.beginPath();
+          ctx.moveTo(tx1, GROUND_Y + 3);
+          ctx.lineTo(tx2, GROUND_Y + 3);
+          ctx.stroke();
+          ctx.restore();
+        } else if (obs.moveType === 'bob') {
+          // Soft shadow beneath floating hazard
+          ctx.save();
+          ctx.fillStyle = 'rgba(20, 35, 50, 0.22)';
+          ctx.beginPath();
+          ctx.ellipse(sx, GROUND_Y + 2, 18, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
         ctx.save();
         ctx.translate(sx, obs.y);
         if (obs.hit) ctx.globalAlpha = 0.45;
@@ -2036,34 +2356,66 @@
         ctx.lineWidth = 3.2;
 
         if (obs.kind === 'sale') {
-          // Bouncing red SALE! impulse-buy tag box
-          const bop = Math.sin(time * 6 + obs.x) * 3;
+          // Bouncing red SALE! impulse-buy cart (with cute wheels when patrolling!)
+          const bop = obs.moveType ? 0 : Math.sin(time * 6 + obs.x) * 3;
           ctx.fillStyle = '#ff5d5d';
-          roundRect(-24, -48 + bop, 48, 48 - bop, 10);
+          roundRect(-24, -48 + bop, 48, 42 - bop, 10);
           ctx.fill();
           ctx.stroke();
+          if (obs.moveType === 'patrol') {
+            ctx.fillStyle = '#20324a';
+            ctx.beginPath();
+            ctx.arc(-14, -4, 7, 0, Math.PI * 2);
+            ctx.arc(14, -4, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffe066';
+            ctx.beginPath();
+            ctx.arc(-14, -4, 2.5, 0, Math.PI * 2);
+            ctx.arc(14, -4, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.fillStyle = '#ffe066';
           ctx.font = '900 12px "Trebuchet MS", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('SALE!', 0, -24 + bop);
-          ctx.font = '14px "Segoe UI Emoji", sans-serif';
-          ctx.fillText('🏷️', 0, -9 + bop);
+          ctx.fillText('SALE!', 0, -27 + bop);
+          ctx.font = '13px "Segoe UI Emoji", sans-serif';
+          ctx.fillText('🏷️', 0, -12 + bop);
         } else if (obs.kind === 'bill') {
           // Rolling angry cartoon BILL ball
+          ctx.save();
+          ctx.translate(0, -22);
+          if (obs.moveType === 'roll') ctx.rotate((obs.x - obs.baseX) * 0.05);
           ctx.fillStyle = '#ff8c42';
           ctx.beginPath();
-          ctx.arc(0, -22, 22, 0, Math.PI * 2);
+          ctx.arc(0, 0, 22, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          // Eyebrows
           ctx.beginPath();
-          ctx.moveTo(-10, -30); ctx.lineTo(-3, -25);
-          ctx.moveTo(10, -30); ctx.lineTo(3, -25);
+          ctx.moveTo(-10, -8); ctx.lineTo(-3, -3);
+          ctx.moveTo(10, -8); ctx.lineTo(3, -3);
           ctx.stroke();
           ctx.fillStyle = INK;
           ctx.font = '900 10px "Trebuchet MS", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('BILL', 0, -10);
+          ctx.fillText('BILL', 0, 10);
+          ctx.restore();
+        } else if (obs.moveType === 'bob') {
+          // Cute floating purple FEE! balloon hazard
+          ctx.fillStyle = '#9b59b6';
+          ctx.beginPath();
+          ctx.arc(0, -22, 23, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Little balloon knot & waving string
+          ctx.beginPath();
+          ctx.moveTo(0, 1);
+          ctx.quadraticCurveTo(Math.sin(time * 5) * 6, 14, 0, 26);
+          ctx.stroke();
+          ctx.fillStyle = '#fff';
+          ctx.font = '900 11px "Trebuchet MS", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('FEE!', 0, -22);
         } else {
           // Purple zig-zag FEE trap spike
           ctx.fillStyle = '#9b59b6';
@@ -2636,15 +2988,18 @@
 
           let stateClass = 'state-locked';
           let pillText = '🔒 Locked';
-          let metaText = `Complete Level ${idx} to unlock • Goal: ${w.goalIcon} ${w.goalName}`;
+          const goalSummary = w.dualTargets
+            ? `2 Goals: ${w.dualTargets.a.icon} $${w.dualTargets.a.goal} & ${w.dualTargets.b.icon} $${w.dualTargets.b.goal}`
+            : `Goal: ${w.goalIcon} ${w.goalName} ($${w.goalAmount})`;
+          let metaText = `Complete Level ${idx} to unlock • ${goalSummary}`;
           if (done) {
             stateClass = 'state-completed';
             pillText = '✅ Completed';
-            metaText = `Goal: ${w.goalIcon} ${w.goalName} ($${w.goalAmount}) • Tap to replay!`;
+            metaText = `${goalSummary} • Tap to replay!`;
           } else if (unlocked) {
             stateClass = 'state-unlocked';
             pillText = '▶ Unlocked';
-            metaText = `Goal: ${w.goalIcon} ${w.goalName} ($${w.goalAmount})`;
+            metaText = w.dualTargets ? `${goalSummary} • Moving hazards!` : goalSummary;
           }
 
           btn.className = `level-card w${w.id} ${stateClass}`;
@@ -2756,7 +3111,12 @@
         buildLevel(worldIdx);
         state.mode = 'play';
         const w = getWorld();
-        showTip(`🚀 Level ${w.id} (${w.difficulty}): Reach ${w.goalIcon} ${w.goalName}!`, 'good');
+        showTip(
+          w.dualTargets
+            ? `🚀 Level 2: Fill BOTH ${w.dualTargets.a.icon} $${w.dualTargets.a.goal} & ${w.dualTargets.b.icon} $${w.dualTargets.b.goal}! Jump over moving hazards!`
+            : `🚀 Level ${w.id} (${w.difficulty}): Reach ${w.goalIcon} ${w.goalName}!`,
+          'good'
+        );
         updateHUD();
       }
 
@@ -2781,7 +3141,9 @@
 
         document.getElementById('lvlEmoji').textContent = `🎉 ${w.goalIcon}`;
         document.getElementById('lvlTitle').textContent = `Level ${w.id}: ${w.name} Complete!`;
-        document.getElementById('lvlDesc').textContent = `You reached the Goal Bank for your ${w.goalName}!`;
+        document.getElementById('lvlDesc').textContent = w.dualTargets
+          ? `Awesome! You completed BOTH goals: ✅ ${w.dualTargets.a.icon} ${w.dualTargets.a.name} ($${state.goalA}) & ✅ ${w.dualTargets.b.icon} ${w.dualTargets.b.name} ($${state.goalB})!`
+          : `You reached the Goal Bank for your ${w.goalName}!`;
         document.getElementById('lvlBank').textContent = `$${state.bank}`;
         document.getElementById('lvlBonus').textContent = `$${state.levelBonus}`;
         document.getElementById('lvlCoins').textContent = state.levelCoins;
