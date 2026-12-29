@@ -1163,13 +1163,14 @@
           id: 5,
           name: 'Rainbow Castle',
           icon: '🏰',
-          badge: '🏰 Level 5/5',
+          badge: '🏰 Final Level 5/5',
           difficulty: 'Master',
           diffClass: 'diff-master',
           goalIcon: '👑',
           goalName: 'Savings Crown',
-          goalAmount: 950,
-          length: 4800,
+          goalAmount: 400,
+          finalChallenge: true,
+          length: 4600,
           skyTop: '#6b5ce7',
           skyMid: '#c48aff',
           skyBot: '#ffd1dc',
@@ -1307,6 +1308,7 @@
         totalCoins: 0,
         levelCoins: 0,
         levelBonus: 0,
+        levelSaved: 0,
         hearts: 3,
         hasShield: false,
         goalA: 0,
@@ -1449,9 +1451,12 @@
           singleWrap.style.display = 'inline-flex';
           dualWrap.classList.remove('show');
           document.getElementById('hudGoalIcon').textContent = w.goalIcon;
-          const pct = Math.min(100, Math.round((state.bank / w.goalAmount) * 100));
+          const currentAmt = w.finalChallenge ? state.levelSaved : state.bank;
+          const pct = Math.min(100, Math.round((currentAmt / w.goalAmount) * 100));
           document.getElementById('hudGoalFill').style.width = pct + '%';
-          document.getElementById('hudGoalPct').textContent = pct + '%';
+          document.getElementById('hudGoalPct').textContent = w.finalChallenge
+            ? `$${currentAmt}/$${w.goalAmount}`
+            : `${pct}%`;
         }
 
         document.getElementById('hudHearts').textContent =
@@ -1466,6 +1471,7 @@
         state.wallet = 0;
         state.levelCoins = 0;
         state.levelBonus = 0;
+        state.levelSaved = 0;
         state.hasShield = false;
         state.goalA = 0;
         state.goalB = 0;
@@ -1632,6 +1638,50 @@
             });
             state.items.push({ x: ox, y: GROUND_Y - 122, type: 'gold', val: 10, bob: i });
           });
+          updateHUD();
+          return;
+        }
+
+        // Level 5: Final Financial Savings Challenge ($400 Target, achievable & rewarding!)
+        if (w.finalChallenge) {
+          state.items.push(
+            { x: 350, y: GROUND_Y - 56, type: 'gold', val: 10, bob: 0 },
+            { x: 410, y: GROUND_Y - 56, type: 'gold', val: 10, bob: 0.4 },
+            { x: 480, y: GROUND_Y - 92, type: 'note25', val: 25, bob: 0.8 },
+            { x: 560, y: GROUND_Y - 110, type: 'shield', val: 0, bob: 1.2 }
+          );
+
+          const l5Hazards = [
+            { x: 860,  kind: 'sale', label: 'SALE!', moveType: 'patrol', range: 65, speed: 70,  w: 48, h: 48 },
+            { x: 1260, kind: 'bill', label: 'BILL!', moveType: 'roll',   range: 70, speed: 75,  w: 44, h: 44 },
+            { x: 1960, kind: 'fee',  label: 'FEE!',  moveType: 'bob',    range: 42, speed: 2.1, w: 46, h: 46, baseY: GROUND_Y - 82 },
+            { x: 2420, kind: 'sale', label: 'SALE!', moveType: 'patrol', range: 70, speed: 76,  w: 48, h: 48 },
+            { x: 3420, kind: 'bill', label: 'BILL!', moveType: 'roll',   range: 75, speed: 80,  w: 44, h: 44 },
+            { x: 3860, kind: 'fee',  label: 'FEE!',  moveType: 'bob',    range: 44, speed: 2.2, w: 46, h: 46, baseY: GROUND_Y - 84 }
+          ];
+          l5Hazards.forEach((hz, i) => {
+            state.obstacles.push({
+              x: hz.x, baseX: hz.x, y: hz.baseY || GROUND_Y, baseY: hz.baseY || GROUND_Y,
+              w: hz.w, h: hz.h, kind: hz.kind, label: hz.label,
+              moveType: hz.moveType, range: hz.range, speed: hz.speed,
+              dir: i % 2 === 0 ? 1 : -1, phase: i * 1.1, hit: false
+            });
+            state.items.push(
+              { x: hz.x - 80, y: GROUND_Y - 72, type: 'gold', val: 10, bob: 0.2 },
+              { x: hz.x,      y: hz.moveType === 'bob' ? GROUND_Y - 186 : GROUND_Y - 128, type: i % 2 === 0 ? 'note50' : 'note25', val: i % 2 === 0 ? 50 : 25, bob: 1.0 },
+              { x: hz.x + 80, y: GROUND_Y - 72, type: 'gold', val: 10, bob: 1.8 }
+            );
+          });
+
+          // Extra Shield & generous catch-up notes before Castle Goal Bank
+          state.items.push(
+            { x: 2760, y: GROUND_Y - 105, type: 'shield', val: 0, bob: 0.5 },
+            { x: 4160, y: GROUND_Y - 62,  type: 'note50', val: 50, bob: 0.3 },
+            { x: 4240, y: GROUND_Y - 62,  type: 'note50', val: 50, bob: 0.9 },
+            { x: 4320, y: GROUND_Y - 96,  type: 'note25', val: 25, bob: 1.5 },
+            { x: 4390, y: GROUND_Y - 96,  type: 'note25', val: 25, bob: 2.0 }
+          );
+
           updateHUD();
           return;
         }
@@ -2106,6 +2156,7 @@
             const bonus = deposit > 0 ? Math.max(5, Math.round(deposit * 0.1)) : 0;
             state.wallet = 0;
             state.bank += deposit + bonus;
+            state.levelSaved += deposit + bonus;
             state.totalBonus += bonus;
             state.levelBonus += bonus;
             spawnCoinArcToBank(bk.x, bk.y, deposit + bonus);
@@ -2154,6 +2205,19 @@
               if (w.budgetMode) {
                 openBudgetModal();
                 return;
+              }
+              // On Level 5 final challenge, verify $400 target is saved!
+              if (w.finalChallenge && state.levelSaved < w.goalAmount) {
+                bk.used = false;
+                if (state.goalBumpCd <= 0) {
+                  state.goalBumpCd = 1.6;
+                  const need = w.goalAmount - state.levelSaved;
+                  showTip(`👑 Almost there! Save $${need} more in the Castle Bank to win!`, 'warn');
+                  addPopup(bk.x, bk.y - 110, `Need $${need} more!`, '#ffd166', true);
+                  Sound.bump();
+                }
+                updateHUD();
+                continue;
               }
               // Goal Bank reached -> Level Complete!
               updateHUD();
@@ -3483,7 +3547,9 @@
             ? `🚀 Level 2: Fill BOTH ${w.dualTargets.a.icon} $${w.dualTargets.a.goal} & ${w.dualTargets.b.icon} $${w.dualTargets.b.goal}! Jump over moving hazards!`
             : w.needsWantsMode
               ? '🏖️ Level 3: Walk up to each beach stand & choose NEED or WANT for bonus points!'
-              : `🚀 Level ${w.id} (${w.difficulty}): Reach ${w.goalIcon} ${w.goalName}!`,
+              : w.finalChallenge
+                ? `👑 Final Challenge: Save $${w.goalAmount} at the Rainbow Castle Bank to win!`
+                : `🚀 Level ${w.id} (${w.difficulty}): Reach ${w.goalIcon} ${w.goalName}!`,
           'good'
         );
         updateHUD();
