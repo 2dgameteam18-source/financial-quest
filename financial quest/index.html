@@ -457,6 +457,24 @@
     .quiz-opt.wrong { background: #ffd8d8; border-color: #b52c2c; color: #7e1c1c; }
 
     .stars { font-size: 2.2rem; letter-spacing: 6px; margin: 4px 0; }
+    .end-levels {
+      display: none;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 10px 0 6px;
+    }
+    .end-levels.show { display: grid; }
+    .end-lvl-chip {
+      background: #e8fff0;
+      border: 2.5px solid #1c8549;
+      border-radius: 12px;
+      padding: 6px 4px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: #0e5a2f;
+      line-height: 1.2;
+    }
+    .end-lvl-chip .el-ico { font-size: 1.25rem; display: block; margin-bottom: 2px; }
     .best-line { font-size: 0.8rem; color: #5b6e84; font-weight: 800; margin-top: 10px; }
 
     /* ================= MAIN MENU ================= */
@@ -1044,11 +1062,14 @@
         <div class="stars" id="endStars">⭐⭐⭐</div>
         <h2 id="endTitle">Super Saver Champion!</h2>
         <p id="endDesc">Amazing job saving money across every adventure!</p>
-        <div class="stats-row">
-          <div class="stat-box"><div class="lbl">Total Saved</div><div class="num" style="color:#cf3d71;" id="endBank">$0</div></div>
-          <div class="stat-box"><div class="lbl">Interest Bonus</div><div class="num" style="color:#1f9d55;" id="endBonus">$0</div></div>
-          <div class="stat-box"><div class="lbl">Best Ever</div><div class="num" style="color:#2075b8;" id="endBest">$0</div></div>
+        <div class="stats-row" style="grid-template-columns:repeat(2,1fr);">
+          <div class="stat-box"><div class="lbl">Total Score</div><div class="num" style="color:#3c2ea8;" id="endScore">0 pts</div></div>
+          <div class="stat-box"><div class="lbl">Money Collected</div><div class="num" style="color:#1f9d55;" id="endIncome">$0</div></div>
+          <div class="stat-box"><div class="lbl">Savings Balance</div><div class="num" style="color:#cf3d71;" id="endBank">$0</div></div>
+          <div class="stat-box"><div class="lbl">Goals Achieved</div><div class="num" style="color:#2075b8;" id="endGoals">0 / 5</div></div>
         </div>
+        <div class="end-levels" id="endLevelsSummary"></div>
+        <div class="best-line" id="endBestLine" style="margin:4px 0 8px;">🏆 Best Saved: $0</div>
         <div class="menu-grid">
           <button class="big-btn blue menu-btn" id="btnMenuEnd" type="button">🏠 Main Menu</button>
           <button class="big-btn green menu-btn" id="btnPlayAgain" type="button">🔄 Retry Level</button>
@@ -3861,9 +3882,25 @@
             : `Savings goal not reached yet (${MoneySystem.format(state.levelSaved)} / ${MoneySystem.format(w.goalAmount)}). Collect coins and bank them in Piggy Banks!`;
         document.getElementById('endDesc').textContent = goalNote;
 
+        document.getElementById('endScore').textContent = `${MoneySystem.cleanAmount(state.score).toLocaleString('en-US')} pts`;
+        document.getElementById('endIncome').textContent = MoneySystem.format(state.income);
         document.getElementById('endBank').textContent = MoneySystem.format(state.bank);
-        document.getElementById('endBonus').textContent = MoneySystem.format(state.totalBonus);
-        document.getElementById('endBest').textContent = MoneySystem.format(best);
+        document.getElementById('endGoals').textContent = `${progress.completed.length} / ${WORLDS.length}`;
+        document.getElementById('endBestLine').textContent = `🏆 Best Saved Ever: ${MoneySystem.format(best)}`;
+
+        const endLvls = document.getElementById('endLevelsSummary');
+        if (won) {
+          endLvls.classList.add('show');
+          endLvls.innerHTML = WORLDS.map(lv => `
+            <div class="end-lvl-chip">
+              <span class="el-ico">${lv.icon}${lv.goalIcon}</span>
+              L${lv.id} ✅
+            </div>
+          `).join('');
+        } else {
+          endLvls.classList.remove('show');
+          endLvls.innerHTML = '';
+        }
 
         const retryBtn = document.getElementById('btnPlayAgain');
         retryBtn.textContent = won ? '🔄 Play Again!' : `🔄 Retry Level ${w.id}`;
