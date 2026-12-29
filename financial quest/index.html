@@ -525,18 +525,122 @@
     .level-card.w5 { background: linear-gradient(90deg, #ece0ff 0%, #ffd7e7 100%); }
 
     .level-card .lv-icon { font-size: 2rem; flex-shrink: 0; }
-    .level-card .lv-info { flex: 1; }
-    .level-card .lv-name { font-size: 1.02rem; font-weight: 900; }
-    .level-card .lv-meta { font-size: 0.78rem; font-weight: 800; color: #364d68; margin-top: 2px; }
+    .level-card .lv-info { flex: 1; min-width: 0; }
+    .level-card .lv-name { font-size: 1rem; font-weight: 900; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .level-card .lv-meta { font-size: 0.77rem; font-weight: 800; color: #364d68; margin-top: 3px; }
     .level-card .lv-go {
       background: #fff;
       border: 2.5px solid var(--navy);
       border-radius: 999px;
       padding: 5px 11px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 900;
       flex-shrink: 0;
+      white-space: nowrap;
     }
+
+    /* Difficulty badge */
+    .diff-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 2px solid var(--navy);
+      font-size: 0.66rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+    }
+    .diff-easy { background: #c8f7dc; color: #0e5a2f; }
+    .diff-medium { background: #fff0b3; color: #7a4f00; }
+    .diff-challenging { background: #ffd8b5; color: #8c3d00; }
+    .diff-hard { background: #ffd1d1; color: #8c1f1f; }
+    .diff-master { background: #e8d8ff; color: #4c238f; }
+
+    /* Locked / Unlocked / Completed card states */
+    .level-card.state-locked {
+      background: #dfe7ef;
+      border-color: #7d8ea1;
+      color: #5b6d80;
+      box-shadow: 0 4px 0 rgba(70, 90, 110, 0.2);
+      cursor: not-allowed;
+      filter: grayscale(0.45);
+    }
+    .level-card.state-locked:hover { filter: grayscale(0.45); }
+    .level-card.state-locked .lv-go {
+      background: #cbd5e1;
+      border-color: #7d8ea1;
+      color: #475569;
+    }
+    .level-card.state-locked.shake {
+      animation: lockShake 0.28s ease;
+    }
+    @keyframes lockShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .level-card.state-completed {
+      border-color: #1c8549;
+      box-shadow: 0 5px 0 rgba(28, 133, 73, 0.35);
+    }
+    .level-card.state-completed .lv-go {
+      background: #2ecc71;
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+    .level-card.state-unlocked .lv-go {
+      background: #ffe066;
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+
+    .levels-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #eef6ff;
+      border: 2.5px solid #cbd8e6;
+      border-radius: 14px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 6px;
+    }
+    .levels-msg {
+      min-height: 18px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #b52c2c;
+      margin: 0 0 8px;
+    }
+    .reset-link {
+      background: none;
+      border: none;
+      color: #6b7d92;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .reset-link.confirm { color: #c93737; }
+    .unlock-banner {
+      display: none;
+      background: linear-gradient(90deg, #fff5b8 0%, #c8f7dc 100%);
+      border: 3px solid #1c8549;
+      border-radius: 14px;
+      padding: 7px 12px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: #0e5a2f;
+      margin: 6px 0 8px;
+    }
+    .unlock-banner.show { display: block; }
 
     .about-list {
       text-align: left;
@@ -667,50 +771,17 @@
       <div class="card">
         <div style="font-size:2.2rem;line-height:1;">🗺️🌈</div>
         <h2>Choose a Level</h2>
-        <p>Pick any adventure world to start your money-saving quest!</p>
-        <div class="level-list">
-          <button class="level-card w1" data-level="0" type="button">
-            <span class="lv-icon">🌳</span>
-            <span class="lv-info">
-              <div class="lv-name">Level 1: Sunny Meadow</div>
-              <div class="lv-meta">Goal: 🚲 Shiny Bicycle ($180)</div>
-            </span>
-            <span class="lv-go">Play ▶</span>
-          </button>
-          <button class="level-card w2" data-level="1" type="button">
-            <span class="lv-icon">🍂</span>
-            <span class="lv-info">
-              <div class="lv-name">Level 2: Maple Town</div>
-              <div class="lv-meta">Goal: 🎒 Travel Backpack ($340)</div>
-            </span>
-            <span class="lv-go">Play ▶</span>
-          </button>
-          <button class="level-card w3" data-level="2" type="button">
-            <span class="lv-icon">🏖️</span>
-            <span class="lv-info">
-              <div class="lv-name">Level 3: Coral Beach</div>
-              <div class="lv-meta">Goal: 💻 Study Laptop ($520)</div>
-            </span>
-            <span class="lv-go">Play ▶</span>
-          </button>
-          <button class="level-card w4" data-level="3" type="button">
-            <span class="lv-icon">🏔️</span>
-            <span class="lv-info">
-              <div class="lv-name">Level 4: Snow Peaks</div>
-              <div class="lv-meta">Goal: 🎸 Music Guitar ($720)</div>
-            </span>
-            <span class="lv-go">Play ▶</span>
-          </button>
-          <button class="level-card w5" data-level="4" type="button">
-            <span class="lv-icon">🏰</span>
-            <span class="lv-info">
-              <div class="lv-name">Level 5: Rainbow Castle</div>
-              <div class="lv-meta">Goal: 👑 Savings Crown ($950)</div>
-            </span>
-            <span class="lv-go">Play ▶</span>
-          </button>
+        <div class="levels-summary">
+          <span id="levelsUnlockedTxt">🔓 1 / 5 Unlocked</span>
+          <span id="levelsDoneTxt">✅ 0 / 5 Completed</span>
         </div>
-        <button class="big-btn blue menu-btn" id="btnBackLevels" type="button">⬅️ Back to Menu</button>
+        <div class="level-list" id="levelList"></div>
+        <div class="levels-msg" id="levelsMsg" aria-live="polite"></div>
+        <div class="menu-grid">
+          <button class="big-btn blue menu-btn" id="btnBackLevels" type="button">⬅️ Main Menu</button>
+          <button class="big-btn green menu-btn" id="btnPlayNextUnlocked" type="button">▶️ Continue</button>
+        </div>
+        <button class="reset-link" id="btnResetProgress" type="button">Reset Progress</button>
       </div>
     </div>
 
@@ -743,7 +814,11 @@
           <div class="stat-box"><div class="lbl">Coins Caught</div><div class="num" style="color:#c98a00;" id="lvlCoins">0</div></div>
         </div>
         <div class="quiz-box" id="lvlQuiz"></div>
-        <button class="big-btn gold" id="btnNextWorld" type="button">Next World ➡️</button>
+        <div class="unlock-banner" id="unlockBanner"></div>
+        <div class="menu-grid">
+          <button class="big-btn blue menu-btn" id="btnLevelsFromClear" type="button">🗺️ Levels</button>
+          <button class="big-btn gold menu-btn" id="btnNextWorld" type="button">Next Level ➡️</button>
+        </div>
       </div>
     </div>
 
@@ -812,7 +887,10 @@
         {
           id: 1,
           name: 'Sunny Meadow',
+          icon: '🌳',
           badge: '🌳 Level 1/5',
+          difficulty: 'Easy',
+          diffClass: 'diff-easy',
           goalIcon: '🚲',
           goalName: 'Shiny Bicycle',
           goalAmount: 180,
@@ -830,7 +908,10 @@
         {
           id: 2,
           name: 'Maple Town',
+          icon: '🍂',
           badge: '🍂 Level 2/5',
+          difficulty: 'Medium',
+          diffClass: 'diff-medium',
           goalIcon: '🎒',
           goalName: 'Travel Backpack',
           goalAmount: 340,
@@ -848,7 +929,10 @@
         {
           id: 3,
           name: 'Coral Beach',
+          icon: '🏖️',
           badge: '🏖️ Level 3/5',
+          difficulty: 'Challenging',
+          diffClass: 'diff-challenging',
           goalIcon: '💻',
           goalName: 'Study Laptop',
           goalAmount: 520,
@@ -866,7 +950,10 @@
         {
           id: 4,
           name: 'Snow Peaks',
+          icon: '🏔️',
           badge: '🏔️ Level 4/5',
+          difficulty: 'Hard',
+          diffClass: 'diff-hard',
           goalIcon: '🎸',
           goalName: 'Music Guitar',
           goalAmount: 720,
@@ -884,7 +971,10 @@
         {
           id: 5,
           name: 'Rainbow Castle',
+          icon: '🏰',
           badge: '🏰 Level 5/5',
+          difficulty: 'Master',
+          diffClass: 'diff-master',
           goalIcon: '👑',
           goalName: 'Savings Crown',
           goalAmount: 950,
@@ -2461,8 +2551,131 @@
       }
 
       /* ======================================================================
-       * 8. MODALS & GAME FLOW
+       * 8. PROGRESSIVE LEVEL UNLOCKING, MODALS & GAME FLOW
        * ====================================================================== */
+      const PROGRESS_KEY = 'fq_progress_v1';
+      let resetArmed = false;
+
+      function loadProgress() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null');
+          if (raw && typeof raw.unlocked === 'number' && Array.isArray(raw.completed)) {
+            return {
+              unlocked: Math.max(1, Math.min(WORLDS.length, Math.floor(raw.unlocked))),
+              completed: [...new Set(raw.completed.filter(i => Number.isInteger(i) && i >= 0 && i < WORLDS.length))]
+            };
+          }
+        } catch {}
+        return { unlocked: 1, completed: [] };
+      }
+
+      function saveProgress(prog) {
+        try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(prog)); } catch {}
+      }
+
+      let progress = loadProgress();
+
+      function isLevelUnlocked(idx) {
+        return idx >= 0 && idx < progress.unlocked;
+      }
+
+      function isLevelCompleted(idx) {
+        return progress.completed.includes(idx);
+      }
+
+      function markLevelCompleted(idx) {
+        let newlyUnlocked = null;
+        if (!progress.completed.includes(idx)) {
+          progress.completed.push(idx);
+        }
+        if (idx + 1 < WORLDS.length && progress.unlocked < idx + 2) {
+          progress.unlocked = idx + 2;
+          newlyUnlocked = idx + 1;
+        }
+        saveProgress(progress);
+        return newlyUnlocked;
+      }
+
+      function getNextPlayableLevel() {
+        for (let i = 0; i < WORLDS.length; i++) {
+          if (isLevelUnlocked(i) && !isLevelCompleted(i)) return i;
+        }
+        return 0;
+      }
+
+      function renderLevelCards() {
+        const list = document.getElementById('levelList');
+        const msg = document.getElementById('levelsMsg');
+        const resetBtn = document.getElementById('btnResetProgress');
+        if (!list) return;
+
+        resetArmed = false;
+        if (resetBtn) {
+          resetBtn.textContent = 'Reset Progress';
+          resetBtn.classList.remove('confirm');
+        }
+        if (msg) msg.textContent = '';
+
+        document.getElementById('levelsUnlockedTxt').textContent = `🔓 ${progress.unlocked} / ${WORLDS.length} Unlocked`;
+        document.getElementById('levelsDoneTxt').textContent = `✅ ${progress.completed.length} / ${WORLDS.length} Completed`;
+
+        const contBtn = document.getElementById('btnPlayNextUnlocked');
+        const nextIdx = getNextPlayableLevel();
+        contBtn.textContent = progress.completed.length === WORLDS.length
+          ? '▶️ Replay Level 1'
+          : `▶️ Play Level ${nextIdx + 1}`;
+
+        list.innerHTML = '';
+        WORLDS.forEach((w, idx) => {
+          const unlocked = isLevelUnlocked(idx);
+          const done = isLevelCompleted(idx);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.level = String(idx);
+          btn.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
+
+          let stateClass = 'state-locked';
+          let pillText = '🔒 Locked';
+          let metaText = `Complete Level ${idx} to unlock • Goal: ${w.goalIcon} ${w.goalName}`;
+          if (done) {
+            stateClass = 'state-completed';
+            pillText = '✅ Completed';
+            metaText = `Goal: ${w.goalIcon} ${w.goalName} ($${w.goalAmount}) • Tap to replay!`;
+          } else if (unlocked) {
+            stateClass = 'state-unlocked';
+            pillText = '▶ Unlocked';
+            metaText = `Goal: ${w.goalIcon} ${w.goalName} ($${w.goalAmount})`;
+          }
+
+          btn.className = `level-card w${w.id} ${stateClass}`;
+          btn.innerHTML = `
+            <span class="lv-icon">${unlocked ? w.icon : '🔒'}</span>
+            <span class="lv-info">
+              <div class="lv-name">
+                <span>Level ${w.id}: ${w.name}</span>
+                <span class="diff-badge ${w.diffClass}">${w.difficulty}</span>
+              </div>
+              <div class="lv-meta">${metaText}</div>
+            </span>
+            <span class="lv-go">${pillText}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            if (!isLevelUnlocked(idx)) {
+              Sound.bump();
+              btn.classList.remove('shake');
+              void btn.offsetWidth;
+              btn.classList.add('shake');
+              if (msg) msg.textContent = `🔒 Complete Level ${idx} first to unlock Level ${w.id}!`;
+              return;
+            }
+            startGame(idx);
+          });
+
+          list.appendChild(btn);
+        });
+      }
+
       const OVERLAY_IDS = ['titleOverlay', 'howToOverlay', 'levelsOverlay', 'aboutOverlay', 'levelOverlay', 'pauseOverlay', 'endOverlay'];
 
       function hideAllOverlays() {
@@ -2502,6 +2715,7 @@
 
       function showMainMenu() {
         hideAllOverlays();
+        clearAllInputs();
         state.mode = 'title';
         document.getElementById('titleOverlay').classList.add('open');
         document.getElementById('hud').classList.add('menu-hidden');
@@ -2509,38 +2723,46 @@
         buildLevel(0);
         updateHUD();
         const bestSaved = loadBest();
-        if (bestSaved > 0) {
-          document.getElementById('bestLine').innerHTML =
-            `🏆 Best Saved: <strong>$${bestSaved}</strong> • Ready for another quest?`;
-        }
+        const doneCount = progress.completed.length;
+        document.getElementById('bestLine').innerHTML = bestSaved > 0
+          ? `🏆 Best Saved: <strong>$${bestSaved}</strong> • ✅ <strong>${doneCount}/${WORLDS.length}</strong> Levels Completed`
+          : `🔓 Start at Level 1 • ✅ <strong>${doneCount}/${WORLDS.length}</strong> Completed`;
       }
 
       function openMenuSub(overlayId) {
         Sound.ensure();
         Sound.coin();
+        clearAllInputs();
         hideAllOverlays();
         state.mode = 'menu-sub';
+        if (overlayId === 'levelsOverlay') renderLevelCards();
         document.getElementById(overlayId).classList.add('open');
       }
 
       function startGame(worldIdx = 0) {
+        if (!isLevelUnlocked(worldIdx)) {
+          openMenuSub('levelsOverlay');
+          return;
+        }
         Sound.ensure();
         Sound.bank();
         state.bank = 0;
         state.totalBonus = 0;
         state.totalCoins = 0;
         state.hearts = 3;
+        clearAllInputs();
         hideAllOverlays();
         document.getElementById('hud').classList.remove('menu-hidden');
         buildLevel(worldIdx);
         state.mode = 'play';
         const w = getWorld();
-        showTip(`🚀 ${w.name}: Grab coins & notes, reach ${w.goalIcon} ${w.goalName}!`, 'good');
+        showTip(`🚀 Level ${w.id} (${w.difficulty}): Reach ${w.goalIcon} ${w.goalName}!`, 'good');
         updateHUD();
       }
 
       function togglePause() {
         if (state.mode === 'play') {
+          clearAllInputs();
           state.mode = 'pause';
           document.getElementById('pauseOverlay').classList.add('open');
         } else if (state.mode === 'pause') {
@@ -2551,15 +2773,30 @@
 
       function openLevelComplete() {
         state.mode = 'level';
+        clearAllInputs();
         Sound.win();
         const w = getWorld();
         const q = LEVEL_QUIZZES[state.worldIdx];
+        const newlyUnlocked = markLevelCompleted(state.worldIdx);
+
         document.getElementById('lvlEmoji').textContent = `🎉 ${w.goalIcon}`;
-        document.getElementById('lvlTitle').textContent = `${w.name} Complete!`;
+        document.getElementById('lvlTitle').textContent = `Level ${w.id}: ${w.name} Complete!`;
         document.getElementById('lvlDesc').textContent = `You reached the Goal Bank for your ${w.goalName}!`;
         document.getElementById('lvlBank').textContent = `$${state.bank}`;
         document.getElementById('lvlBonus').textContent = `$${state.levelBonus}`;
         document.getElementById('lvlCoins').textContent = state.levelCoins;
+
+        const banner = document.getElementById('unlockBanner');
+        if (newlyUnlocked !== null) {
+          const nw = WORLDS[newlyUnlocked];
+          banner.textContent = `🔓 Unlocked Level ${nw.id}: ${nw.icon} ${nw.name} (${nw.difficulty})!`;
+          banner.classList.add('show');
+        } else if (state.worldIdx === WORLDS.length - 1) {
+          banner.textContent = '🏆 All 5 Levels Completed! Amazing job, Super Saver!';
+          banner.classList.add('show');
+        } else {
+          banner.classList.remove('show');
+        }
 
         const qBox = document.getElementById('lvlQuiz');
         state.quizAnswered = false;
@@ -2623,13 +2860,15 @@
       /* ======================================================================
        * 9. BUTTON BINDINGS & BOOTSTRAP
        * ====================================================================== */
-      document.getElementById('btnPlay').addEventListener('click', () => startGame(0));
-      document.getElementById('btnPlayHowTo').addEventListener('click', () => startGame(0));
+      document.getElementById('btnPlay').addEventListener('click', () => startGame(getNextPlayableLevel()));
+      document.getElementById('btnPlayHowTo').addEventListener('click', () => startGame(getNextPlayableLevel()));
+      document.getElementById('btnPlayNextUnlocked').addEventListener('click', () => startGame(getNextPlayableLevel()));
       document.getElementById('btnPlayAgain').addEventListener('click', () => startGame(0));
       document.getElementById('btnRestartPause').addEventListener('click', () => startGame(state.worldIdx));
 
       document.getElementById('btnHowTo').addEventListener('click', () => openMenuSub('howToOverlay'));
       document.getElementById('btnLevels').addEventListener('click', () => openMenuSub('levelsOverlay'));
+      document.getElementById('btnLevelsFromClear').addEventListener('click', () => openMenuSub('levelsOverlay'));
       document.getElementById('btnAbout').addEventListener('click', () => openMenuSub('aboutOverlay'));
 
       document.getElementById('btnBackHowTo').addEventListener('click', showMainMenu);
@@ -2638,11 +2877,19 @@
       document.getElementById('btnMenuPause').addEventListener('click', showMainMenu);
       document.getElementById('btnMenuEnd').addEventListener('click', showMainMenu);
 
-      document.querySelectorAll('.level-card[data-level]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const lv = Number(btn.getAttribute('data-level'));
-          startGame(Number.isFinite(lv) ? lv : 0);
-        });
+      document.getElementById('btnResetProgress').addEventListener('click', e => {
+        const btn = e.currentTarget;
+        if (!resetArmed) {
+          resetArmed = true;
+          btn.textContent = 'Tap again to confirm reset';
+          btn.classList.add('confirm');
+          return;
+        }
+        progress = { unlocked: 1, completed: [] };
+        saveProgress(progress);
+        Sound.bump();
+        renderLevelCards();
+        document.getElementById('levelsMsg').textContent = '🔄 Progress reset! Level 1 is ready.';
       });
 
       document.getElementById('btnPause').addEventListener('click', togglePause);
@@ -2653,10 +2900,16 @@
       document.getElementById('btnNextWorld').addEventListener('click', () => {
         document.getElementById('levelOverlay').classList.remove('open');
         if (state.worldIdx < WORLDS.length - 1) {
-          buildLevel(state.worldIdx + 1);
+          const nextIdx = state.worldIdx + 1;
+          if (!isLevelUnlocked(nextIdx)) {
+            openMenuSub('levelsOverlay');
+            return;
+          }
+          buildLevel(nextIdx);
           state.mode = 'play';
           Sound.bank();
-          showTip(`✨ Welcome to ${getWorld().name}! New Goal: ${getWorld().goalIcon} ${getWorld().goalName}!`, 'good');
+          const nw = getWorld();
+          showTip(`✨ Level ${nw.id} (${nw.difficulty}): Reach ${nw.goalIcon} ${nw.goalName}!`, 'good');
           updateHUD();
         } else {
           finishGame(true);
