@@ -735,6 +735,43 @@
     .choice-fb.good { display: block; background: #d3fce3; border: 2.5px solid #1c8549; color: #0e5a2f; }
     .choice-fb.warn { display: block; background: #fff1d6; border: 2.5px solid #c97a00; color: #6e3f00; }
 
+    .budget-row {
+      background: #fff;
+      border: 2.5px solid #cbd8e6;
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      text-align: left;
+    }
+    .budget-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 900;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+    .budget-slider {
+      width: 100%;
+      accent-color: #2ecc71;
+      cursor: pointer;
+    }
+    .budget-rem {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 3px solid var(--navy);
+      font-weight: 900;
+      font-size: 0.95rem;
+      margin: 4px 0 8px;
+      background: #e8fff0;
+      color: #0e5a2f;
+    }
+    .budget-rem.over {
+      background: #ffd8d8;
+      color: #9c2424;
+    }
+
     /* Mobile tweaks */
     @media (max-width: 640px) {
       #hud { top: 8px; left: 8px; right: 8px; gap: 5px; }
@@ -913,6 +950,43 @@
       </div>
     </div>
 
+    <!-- LEVEL 4: MONTHLY BUDGET OVERLAY -->
+    <div class="overlay" id="budgetOverlay" role="dialog" aria-label="Monthly Budget Challenge">
+      <div class="card">
+        <div style="font-size:2.2rem;line-height:1;">🏔️📊</div>
+        <h2>Monthly Budget Planner</h2>
+        <p>Allocate your virtual monthly income of <strong id="budIncomeTxt">$1,000</strong>! Reach at least <strong style="color:#1c8549;">$200 in Savings</strong> without overspending.</p>
+        <div class="budget-rem" id="budRemTxt">Remaining Balance: $0</div>
+
+        <div class="budget-row">
+          <div class="budget-row-top">
+            <span>🏠 Essential Needs</span>
+            <span id="budNeedVal">$500</span>
+          </div>
+          <input class="budget-slider" id="budNeed" type="range" min="200" max="800" step="25" value="500" />
+        </div>
+
+        <div class="budget-row">
+          <div class="budget-row-top">
+            <span>🎮 Optional Wants</span>
+            <span id="budWantVal">$250</span>
+          </div>
+          <input class="budget-slider" id="budWant" type="range" min="0" max="600" step="25" value="250" />
+        </div>
+
+        <div class="budget-row">
+          <div class="budget-row-top">
+            <span>🐷 Savings (Goal: $200+)</span>
+            <span id="budSaveVal">$250</span>
+          </div>
+          <input class="budget-slider" id="budSave" type="range" min="0" max="600" step="25" value="250" />
+        </div>
+
+        <div class="choice-fb" id="budFb"></div>
+        <button class="big-btn green menu-btn" id="btnSubmitBudget" type="button" style="margin-top:6px;">✅ Confirm Monthly Budget</button>
+      </div>
+    </div>
+
     <!-- LEVEL CLEAR + MINI QUIZ -->
     <div class="overlay" id="levelOverlay">
       <div class="card">
@@ -1073,6 +1147,7 @@
           goalIcon: '🎸',
           goalName: 'Music Guitar',
           goalAmount: 720,
+          budgetMode: true,
           length: 4500,
           skyTop: '#5ca9e6',
           skyMid: '#b9dcff',
@@ -2074,6 +2149,11 @@
                   updateHUD();
                   continue;
                 }
+              }
+              // On Level 4 budget mode, open Monthly Budget Planner at the Goal Bank!
+              if (w.budgetMode) {
+                openBudgetModal();
+                return;
               }
               // Goal Bank reached -> Level Complete!
               updateHUD();
@@ -3187,7 +3267,74 @@
         });
       }
 
-      const OVERLAY_IDS = ['titleOverlay', 'howToOverlay', 'levelsOverlay', 'aboutOverlay', 'choiceOverlay', 'levelOverlay', 'pauseOverlay', 'endOverlay'];
+      const OVERLAY_IDS = ['titleOverlay', 'howToOverlay', 'levelsOverlay', 'aboutOverlay', 'choiceOverlay', 'budgetOverlay', 'levelOverlay', 'pauseOverlay', 'endOverlay'];
+
+      function openBudgetModal() {
+        state.mode = 'budget';
+        clearAllInputs();
+        Sound.bank();
+
+        const income = 1000 + state.wallet;
+        document.getElementById('budIncomeTxt').textContent = `$${income}`;
+
+        const sNeed = document.getElementById('budNeed');
+        const sWant = document.getElementById('budWant');
+        const sSave = document.getElementById('budSave');
+        const remEl = document.getElementById('budRemTxt');
+        const fb = document.getElementById('budFb');
+        const btn = document.getElementById('btnSubmitBudget');
+
+        sNeed.value = 500;
+        sWant.value = 250;
+        sSave.value = 250;
+        fb.className = 'choice-fb';
+        fb.textContent = '';
+
+        const refreshBudget = () => {
+          const n = Number(sNeed.value);
+          const wv = Number(sWant.value);
+          const sv = Number(sSave.value);
+          const rem = income - (n + wv + sv);
+          document.getElementById('budNeedVal').textContent = `$${n}`;
+          document.getElementById('budWantVal').textContent = `$${wv}`;
+          document.getElementById('budSaveVal').textContent = `$${sv}`;
+          remEl.textContent = `Remaining Balance: ${rem < 0 ? '-' : ''}$${Math.abs(rem)}`;
+          remEl.classList.toggle('over', rem < 0);
+        };
+
+        sNeed.oninput = refreshBudget;
+        sWant.oninput = refreshBudget;
+        sSave.oninput = refreshBudget;
+        refreshBudget();
+
+        btn.onclick = () => {
+          const n = Number(sNeed.value);
+          const wv = Number(sWant.value);
+          const sv = Number(sSave.value);
+          const rem = income - (n + wv + sv);
+          if (rem < 0) {
+            Sound.bump();
+            fb.className = 'choice-fb warn';
+            fb.textContent = `⚠️ You are $${Math.abs(rem)} over budget! Lower Needs or Wants.`;
+            return;
+          }
+          if (sv < 200) {
+            Sound.bump();
+            fb.className = 'choice-fb warn';
+            fb.textContent = '🐷 Save at least $200 to reach your Monthly Savings Goal!';
+            return;
+          }
+          state.bank += sv + 150;
+          state.totalBonus += 150;
+          state.levelBonus += 150;
+          state.wallet = 0;
+          Sound.win();
+          document.getElementById('budgetOverlay').classList.remove('open');
+          openLevelComplete();
+        };
+
+        document.getElementById('budgetOverlay').classList.add('open');
+      }
 
       function openChoiceModal(st) {
         state.mode = 'choice';
