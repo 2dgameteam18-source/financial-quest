@@ -1,0 +1,3286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Financial Quest — 2D Personal Finance Adventure</title>
+  <style>
+    :root {
+      --bg-deep: #152232;
+      --bg-panel: #1f3147;
+      --parchment: #fbf7ee;
+      --parchment-2: #f1e9d8;
+      --ink: #22303f;
+      --ink-muted: #5a6c7d;
+      --gold: #f4b930;
+      --gold-dark: #c98e12;
+      --emerald: #26a66a;
+      --emerald-dark: #1b7f50;
+      --sky: #3498c8;
+      --coral: #e05a47;
+      --coral-dark: #b63d2d;
+      --violet: #7b61d1;
+      --amber: #e88b2e;
+      --shadow: 0 12px 32px rgba(10, 20, 32, 0.35);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--ink);
+      font-family: var(--font);
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ================= HUD TOP BAR ================= */
+    #hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: linear-gradient(180deg, #1b2c40 0%, #152232 100%);
+      border-bottom: 2px solid rgba(244, 185, 48, 0.35);
+      color: #fff;
+      z-index: 20;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-month-badge {
+      background: linear-gradient(135deg, var(--gold) 0%, #ffcf5c 100%);
+      color: #2b1d00;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      box-shadow: 0 2px 0 var(--gold-dark);
+      white-space: nowrap;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .stat-pill.pulse {
+      transform: scale(1.1);
+      background: rgba(244, 185, 48, 0.28);
+    }
+
+    .stat-pill .label {
+      color: #b7c8da;
+      font-weight: 600;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .stat-pill.cash .val { color: #79f2a8; }
+    .stat-pill.save .val { color: #7cd4ff; }
+    .stat-pill.inv .val { color: #c7a9ff; }
+    .stat-pill.debt .val { color: #ff8e7e; }
+    .stat-pill.net .val { color: #ffd766; }
+    .stat-pill.happy .val { color: #ffcb6b; }
+    .stat-pill.score .val { color: #9be8d8; }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.09);
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* ================= CANVAS STAGE ================= */
+    #stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: #4e8c4b;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Subtle floating quest strip */
+    #questStrip {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(21, 34, 50, 0.86);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      border: 1.5px solid rgba(244, 185, 48, 0.55);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 5;
+      max-width: calc(100% - 24px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+    }
+
+    #questStrip .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+      flex-shrink: 0;
+      animation: blink 1.6s infinite ease-in-out;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* Mini-game HUD overlay */
+    #miniGameHud {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 14px;
+      background: rgba(21, 34, 50, 0.92);
+      color: #fff;
+      border: 2px solid var(--gold);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      z-index: 15;
+      box-shadow: var(--shadow);
+    }
+
+    #miniGameHud.active { display: flex; }
+
+    /* ================= BOTTOM QUICK DOCK ================= */
+    #dock {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: linear-gradient(180deg, #1a2a3e 0%, #131f2e 100%);
+      border-top: 2px solid rgba(244, 185, 48, 0.3);
+      z-index: 20;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .dock-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f4f7fb;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(244, 185, 48, 0.65);
+    }
+
+    .dock-btn:active { transform: translateY(1px) scale(0.97); }
+
+    .dock-btn .badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #131f2e;
+      display: none;
+    }
+
+    .dock-btn.alert .badge-dot { display: block; }
+    .dock-btn.alert-red .badge-dot {
+      display: block;
+      background: var(--coral);
+    }
+
+    .dock-btn.end-month {
+      background: linear-gradient(135deg, var(--emerald) 0%, #34c27d 100%);
+      border-color: #79f2a8;
+      color: #072617;
+      box-shadow: 0 3px 0 var(--emerald-dark);
+      padding: 8px 15px;
+      margin-left: 6px;
+    }
+
+    .dock-btn.end-month:hover {
+      filter: brightness(1.07);
+    }
+
+    .dock-btn.end-month:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--emerald-dark);
+    }
+
+    /* ================= TOASTS ================= */
+    #toastWrap {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      pointer-events: none;
+      z-index: 35;
+      width: min(92%, 440px);
+    }
+
+    .toast {
+      background: rgba(21, 34, 50, 0.92);
+      color: #fff;
+      padding: 8px 15px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border-left: 4px solid var(--gold);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      animation: toastIn 0.22s ease, toastOut 0.3s ease 2.6s forwards;
+      text-align: center;
+    }
+
+    .toast.good { border-left-color: #46df8d; }
+    .toast.bad { border-left-color: #ff7a66; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(-6px); }
+    }
+
+    /* ================= MODALS / OVERLAYS ================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 22, 34, 0.68);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+
+    .overlay.open { display: flex; }
+
+    .modal {
+      background: var(--parchment);
+      color: var(--ink);
+      width: min(100%, 580px);
+      max-height: 90dvh;
+      max-height: 90vh;
+      border-radius: 20px;
+      border: 3px solid var(--gold);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalPop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+    }
+
+    .modal.wide { width: min(100%, 720px); }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.92) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      background: linear-gradient(135deg, #1e334a 0%, #274463 100%);
+      color: #fff;
+      border-bottom: 2px solid var(--gold);
+    }
+
+    .modal-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .modal-sub {
+      font-size: 0.78rem;
+      color: #c5d6e8;
+      margin: 2px 0 0;
+      font-weight: 600;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 10px 18px;
+      background: var(--parchment-2);
+      border-top: 1px solid rgba(34, 48, 63, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Cards inside modals */
+    .card {
+      background: #fff;
+      border: 1.5px solid rgba(34, 48, 63, 0.12);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card h4 {
+      margin: 0;
+      font-size: 0.96rem;
+      color: var(--ink);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .tip-box {
+      background: #eef6ff;
+      border: 1.5px solid #9cc7f5;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.81rem;
+      color: #1f456e;
+      line-height: 1.42;
+    }
+
+    .tip-box.warn {
+      background: #fff4e8;
+      border-color: #f3bd80;
+      color: #703b07;
+    }
+
+    .tip-box.good {
+      background: #e9faf1;
+      border-color: #7edbb0;
+      color: #125838;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .tag.need { background: #dff4ea; color: #166e43; }
+    .tag.want { background: #f1e8ff; color: #5b3bb8; }
+    .tag.risk-low { background: #dff4ea; color: #166e43; }
+    .tag.risk-med { background: #fff3d6; color: #8c5a00; }
+    .tag.risk-high { background: #ffe5e1; color: #9c2b1d; }
+    .tag.done { background: #e2e8f0; color: #475569; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: none;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .btn:active { transform: translateY(1px) scale(0.98); }
+    .btn:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--sky);
+      color: #fff;
+      box-shadow: 0 3px 0 #237096;
+    }
+    .btn-gold {
+      background: var(--gold);
+      color: #2b1d00;
+      box-shadow: 0 3px 0 var(--gold-dark);
+    }
+    .btn-green {
+      background: var(--emerald);
+      color: #fff;
+      box-shadow: 0 3px 0 var(--emerald-dark);
+    }
+    .btn-red {
+      background: var(--coral);
+      color: #fff;
+      box-shadow: 0 3px 0 var(--coral-dark);
+    }
+    .btn-soft {
+      background: #e7eef5;
+      color: var(--ink);
+      box-shadow: 0 2px 0 #c7d4e2;
+    }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Progress Bars */
+    .meter {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .kpi-box {
+      background: #fff;
+      border: 1.5px solid rgba(34, 48, 63, 0.1);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .kpi-box .k-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .kpi-box .k-val {
+      font-size: 1.15rem;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    /* Investment Sparkline Canvas */
+    .sparkline {
+      width: 100%;
+      height: 56px;
+      border-radius: 8px;
+      background: #f5f8fc;
+      border: 1px solid #dbe4ee;
+      display: block;
+    }
+
+    /* Quiz options */
+    .quiz-option {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 2px solid #d5e0eb;
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .quiz-option:hover:not(:disabled) {
+      border-color: var(--sky);
+      background: #f0f8ff;
+    }
+
+    .quiz-option.correct {
+      border-color: var(--emerald);
+      background: #e6f9ef;
+      color: #0d5734;
+    }
+
+    .quiz-option.wrong {
+      border-color: var(--coral);
+      background: #ffece9;
+      color: #8c2416;
+    }
+
+    /* Badges */
+    .badge-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: #fff3cc;
+      border: 1.5px solid #f0be43;
+      color: #6b4500;
+    }
+
+    .badge-chip.locked {
+      background: #eceff3;
+      border-color: #cbd5e1;
+      color: #8392a2;
+    }
+
+    /* Title Screen Overlay */
+    #titleScreen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, rgba(42, 85, 117, 0.72), rgba(15, 28, 42, 0.9));
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    #titleScreen.hidden { display: none; }
+
+    .title-card {
+      background: var(--parchment);
+      border: 4px solid var(--gold);
+      border-radius: 26px;
+      padding: 26px 26px 22px;
+      width: min(100%, 520px);
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+      animation: modalPop 0.3s ease;
+    }
+
+    .title-crest {
+      font-size: 2.6rem;
+      line-height: 1;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.14));
+    }
+
+    .title-card h1 {
+      margin: 0;
+      font-size: clamp(1.9rem, 5vw, 2.5rem);
+      color: #1c3147;
+      letter-spacing: -0.02em;
+    }
+
+    .title-card .tagline {
+      color: var(--ink-muted);
+      font-size: 0.94rem;
+      margin: 8px 0 16px;
+      line-height: 1.45;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .pillar {
+      background: #fff;
+      border: 1.5px solid #e1e8f0;
+      border-radius: 12px;
+      padding: 8px 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .pillar span {
+      display: block;
+      font-size: 1.25rem;
+      margin-bottom: 2px;
+    }
+
+    .title-meta {
+      margin-top: 12px;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    /* Summary chart */
+    #summaryChart {
+      width: 100%;
+      height: 190px;
+      border-radius: 12px;
+      background: #f5f8fc;
+      border: 1.5px solid #dbe4ee;
+      display: block;
+    }
+
+    .rank-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold) 0%, #ffdf73 100%);
+      border: 4px solid #fff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: #422b00;
+      flex-shrink: 0;
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 720px) {
+      #hud {
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      .stat-pill {
+        font-size: 0.71rem;
+        padding: 3px 7px;
+      }
+      .stat-pill .label { display: none; }
+      #dock {
+        padding: 6px 6px;
+        gap: 5px;
+      }
+      .dock-btn {
+        font-size: 0.72rem;
+        padding: 6px 8px;
+      }
+      .dock-btn.end-month {
+        margin-left: 0;
+        padding: 7px 11px;
+      }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .title-pillars { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- TOP HUD -->
+    <header id="hud">
+      <div class="hud-brand">
+        <span class="hud-month-badge" id="hudMonth">Month 1 / 12</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-pill cash" title="Cash on hand"><span>💵</span><span class="label">Cash</span><span class="val" id="hudCash">$500</span></div>
+        <div class="stat-pill save" title="High-Yield Savings (earns compound interest)"><span>🏦</span><span class="label">Saved</span><span class="val" id="hudSave">$200</span></div>
+        <div class="stat-pill inv" title="Total Investments value"><span>📈</span><span class="label">Invested</span><span class="val" id="hudInv">$0</span></div>
+        <div class="stat-pill debt" title="Credit Card Debt (high APR!)"><span>💳</span><span class="label">Debt</span><span class="val" id="hudDebt">$0</span></div>
+        <div class="stat-pill net" title="Net Worth = Cash + Savings + Investments − Debt"><span>👑</span><span class="label">Net</span><span class="val" id="hudNet">$700</span></div>
+        <div class="stat-pill happy" title="Happiness / Balance"><span>😊</span><span class="val" id="hudHappy">75%</span></div>
+        <div class="stat-pill score" title="Credit Score (300–850)"><span>⭐</span><span class="val" id="hudCredit">680</span></div>
+      </div>
+      <div class="hud-actions">
+        <button class="icon-btn" id="btnBudget" title="Budget & Badges Report">📊</button>
+        <button class="icon-btn" id="btnHelp" title="How to Play">❓</button>
+        <button class="icon-btn" id="btnMute" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- MAIN 2D WORLD STAGE -->
+    <main id="stage">
+      <canvas id="gameCanvas" aria-label="Financial Quest interactive 2D town map"></canvas>
+      <div id="questStrip"><span class="dot"></span><span id="questText">Walk to a building or tap a button below to start Month 1!</span></div>
+      <div id="miniGameHud">
+        <span id="mgTimer">⏱️ 12s</span>
+        <span id="mgEarned">💰 +$0</span>
+        <span style="font-size:0.78rem;color:#c5d6e8;">Move mouse / touch / ← →</span>
+      </div>
+      <div id="toastWrap"></div>
+    </main>
+
+    <!-- BOTTOM QUICK-TRAVEL DOCK -->
+    <nav id="dock" aria-label="Town locations">
+      <button class="dock-btn alert" data-bldg="work">💼 Work<span class="badge-dot"></span></button>
+      <button class="dock-btn alert-red" data-bldg="home">🏠 Bills<span class="badge-dot"></span></button>
+      <button class="dock-btn" data-bldg="bank">🏦 Bank<span class="badge-dot"></span></button>
+      <button class="dock-btn" data-bldg="market">🛍️ Market<span class="badge-dot"></span></button>
+      <button class="dock-btn" data-bldg="exchange">📈 Invest<span class="badge-dot"></span></button>
+      <button class="dock-btn alert" data-bldg="academy">🎓 Quiz<span class="badge-dot"></span></button>
+      <button class="dock-btn end-month" id="btnNextMonth">⏭️ Next Month</button>
+    </nav>
+  </div>
+
+  <!-- TITLE SCREEN -->
+  <section id="titleScreen">
+    <div class="title-card">
+      <div class="title-crest">👑💰</div>
+      <h1>Financial Quest</h1>
+      <p class="tagline">
+        Explore <strong>Coinhaven Valley</strong> across <strong>12 months</strong>!
+        Earn income, master the 50/30/20 budget, grow compound savings, invest wisely, dodge high-interest debt, and reach <strong>Financial Freedom</strong>.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar"><span>💼</span>Earn &amp;<br/>Upskill</div>
+        <div class="pillar"><span>🏦</span>Save &amp;<br/>Compound</div>
+        <div class="pillar"><span>📈</span>Invest &amp;<br/>Diversify</div>
+        <div class="pillar"><span>🎓</span>Learn &amp;<br/>Quiz</div>
+      </div>
+      <div class="btn-group" style="justify-content:center;">
+        <button class="btn btn-gold" id="btnStartGame" style="padding:12px 28px;font-size:1.05rem;">▶️ Start Quest</button>
+      </div>
+      <div class="title-meta" id="titleBest">
+        Move with <strong>WASD / Arrow Keys</strong> or <strong>click/tap</strong> anywhere on the map.
+      </div>
+    </div>
+  </section>
+
+  <!-- REUSABLE MODAL OVERLAY -->
+  <div class="overlay" id="modalOverlay" role="dialog" aria-modal="true">
+    <div class="modal" id="modalBox">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="modalTitle">Building</h2>
+          <p class="modal-sub" id="modalSub">Description</p>
+        </div>
+        <button class="close-btn" id="modalClose" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ======================================================================
+       * 1. CONFIGURATION & EDUCATIONAL CONTENT
+       * ====================================================================== */
+      const WORLD_W = 1100;
+      const WORLD_H = 660;
+      const MAX_MONTHS = 12;
+
+      const CONFIG = {
+        savingsMonthlyRate: 0.015,     // 1.5% monthly (accelerated so compounding is visible live)
+        debtMonthlyRate: 0.04,         // 4% monthly (shows how fast high-APR debt snowballs)
+        emergencyTarget: 1200,         // ~3 months of essential bills ($400 x 3)
+        baseEssentials: {
+          rent: 260,
+          groceries: 110,
+          utilities: 50,
+          insurance: 40                // optional but protects against emergency events!
+        },
+        jobs: [
+          { id: 0, title: 'Apprentice Helper', pay: 720, minLevel: 1, desc: 'Entry-level steady paycheck.' },
+          { id: 1, title: 'Junior Analyst', pay: 940, minLevel: 2, desc: 'Unlocked at Quiz Level 2.' },
+          { id: 2, title: 'Product Designer', pay: 1180, minLevel: 3, desc: 'Unlocked at Quiz Level 3.' },
+          { id: 3, title: 'Lead Strategist', pay: 1450, minLevel: 4, desc: 'Unlocked at Quiz Level 4.' }
+        ],
+        wants: [
+          { id: 'coffee', name: 'Artisan Coffee Pass', icon: '☕', cost: 45, happy: 8, desc: 'Daily treat — fun, but watch recurring costs!' },
+          { id: 'games', name: 'Indie Game Bundle', icon: '🎮', cost: 75, happy: 13, desc: 'Weekend relaxation & stress relief.' },
+          { id: 'bike', name: 'City Cruiser Bike', icon: '🚲', cost: 160, happy: 22, desc: 'Boosts happiness & cuts future travel stress.' },
+          { id: 'concert', name: 'Festival Ticket', icon: '🎵', cost: 120, happy: 18, desc: 'Memorable night with friends.' },
+          { id: 'gadget', name: 'Flagship Phone Upgrade', icon: '📱', cost: 340, happy: 24, desc: 'Big impulse purchase — can wait if money is tight!' }
+        ],
+        assets: [
+          {
+            id: 'bond', name: 'Valley Gov Bonds', icon: '🏛️', risk: 'Low', riskClass: 'risk-low',
+            basePrice: 100, mean: 0.014, vol: 0.018, color: '#26a66a',
+            desc: 'Steady government-backed returns. Great for stability.'
+          },
+          {
+            id: 'index', name: 'Global Index Fund', icon: '🌍', risk: 'Medium', riskClass: 'risk-med',
+            basePrice: 100, mean: 0.032, vol: 0.075, color: '#3498c8',
+            desc: 'Instant diversification across 500 companies. Best long-term balance.'
+          },
+          {
+            id: 'tech', name: 'SkyRocket Tech', icon: '🚀', risk: 'High', riskClass: 'risk-high',
+            basePrice: 100, mean: 0.048, vol: 0.21, color: '#7b61d1',
+            desc: 'Exciting growth potential, but wild monthly swings!'
+          }
+        ]
+      };
+
+      const BUILDINGS = [
+        {
+          id: 'home', name: 'Cozy Home', sub: 'Essentials & Monthly Bills',
+          icon: '🏠', x: 185, y: 195, w: 148, h: 112, doorX: 185, doorY: 274,
+          roof: '#c85a44', wall: '#f6ebd4', accent: '#6d4c41'
+        },
+        {
+          id: 'work', name: 'Work Guild', sub: 'Earn Paycheck & Bonus Shift',
+          icon: '💼', x: 545, y: 165, w: 168, h: 116, doorX: 545, doorY: 248,
+          roof: '#2c6694', wall: '#eef2f6', accent: '#f4b930'
+        },
+        {
+          id: 'academy', name: 'Quiz Academy', sub: 'Learn & Unlock Higher Pay',
+          icon: '🎓', x: 905, y: 190, w: 154, h: 114, doorX: 905, doorY: 270,
+          roof: '#6d4da8', wall: '#f2edf9', accent: '#f4b930'
+        },
+        {
+          id: 'bank', name: 'Coinhaven Bank', sub: 'Compound Savings & Debt',
+          icon: '🏦', x: 225, y: 470, w: 162, h: 116, doorX: 225, doorY: 548,
+          roof: '#1f7a66', wall: '#eaf3f0', accent: '#f4b930'
+        },
+        {
+          id: 'market', name: 'Market Plaza', sub: 'Smart Wants & Deals',
+          icon: '🛍️', x: 555, y: 495, w: 162, h: 108, doorX: 555, doorY: 572,
+          roof: '#d97b29', wall: '#fff5e6', accent: '#e05a47'
+        },
+        {
+          id: 'exchange', name: 'Growth Exchange', sub: 'Diversified Investing',
+          icon: '📈', x: 895, y: 470, w: 166, h: 116, doorX: 895, doorY: 548,
+          roof: '#2b5570', wall: '#ebf3f8', accent: '#36c98e'
+        }
+      ];
+
+      const QUESTIONS = [
+        {
+          q: 'In the 50/30/20 budgeting rule, what does the 20% go toward?',
+          opts: ['Streaming & dining out', 'Savings, investing, and extra debt payoff', 'Rent and groceries', 'Holiday shopping'],
+          ans: 1,
+          exp: '50% covers Needs (rent, food, bills), 30% covers Wants (fun), and 20% builds your future (savings, investments, or paying down debt).'
+        },
+        {
+          q: 'Why is compound interest called a "snowball" for wealth?',
+          opts: ['It shrinks every year', 'You earn interest on both your deposits AND past interest', 'Banks only pay it once', 'It avoids all taxes automatically'],
+          ans: 1,
+          exp: 'Interest earns interest! Over time, compounding accelerates your balance exponentially—and works against you on high-APR debt.'
+        },
+        {
+          q: 'How much should a typical Emergency Fund ideally hold?',
+          opts: ['1 day of spending', '3 to 6 months of essential living expenses', 'All your money in one volatile stock', 'Just enough for a coffee'],
+          ans: 1,
+          exp: '3–6 months of essentials protects you from job loss, car repairs, or medical surprises without forcing you into expensive credit card debt.'
+        },
+        {
+          q: 'What does "diversifying" your investments mean?',
+          opts: ['Putting all money in the hottest startup', 'Keeping cash under a mattress', 'Spreading money across different assets to reduce risk', 'Checking stock prices every minute'],
+          ans: 2,
+          exp: 'Don\'t put all your eggs in one basket! Index funds and bonds help balance out sharp drops in any single company.'
+        },
+        {
+          q: 'What happens if you carry an unpaid credit card balance with 24% APR?',
+          opts: ['Nothing changes', 'The card company pays you a bonus', 'Interest rapidly piles up on what you owe', 'Your credit score doubles'],
+          ans: 2,
+          exp: 'High-interest credit card debt is one of the costliest traps. Paying balances in full each month avoids interest charges.'
+        },
+        {
+          q: 'What is "Net Worth"?',
+          opts: ['Your annual salary alone', 'Everything you own (assets) minus everything you owe (debt)', 'How much you spent this month', 'Your credit score multiplied by 10'],
+          ans: 1,
+          exp: 'Net Worth = Assets (cash, savings, investments) − Liabilities (debt). It\'s the truest scoreboard of financial health.'
+        },
+        {
+          q: 'Inflation slowly causes which of the following over time?',
+          opts: ['Each dollar buys slightly less than before', 'Groceries become free', 'Cash under a mattress earns 10% interest', 'Taxes disappear'],
+          ans: 0,
+          exp: 'Inflation raises prices over time, eroding cash\'s purchasing power. High-yield savings and investments help your money keep pace.'
+        },
+        {
+          q: 'What is "Opportunity Cost"?',
+          opts: ['The price tag on a sale item', 'The value of the next best option you gave up', 'A bank transfer fee', 'Late payment penalties'],
+          ans: 1,
+          exp: 'Every dollar spent on a want today can\'t be invested to grow tomorrow. Weighing opportunity cost helps you spend intentionally.'
+        },
+        {
+          q: 'Which factor has the BIGGEST positive impact on your credit score?',
+          opts: ['Paying every bill on time, consistently', 'Opening 10 credit cards in one day', 'Checking your favorite color', 'Maxing out your card limit'],
+          ans: 0,
+          exp: 'Payment history is typically ~35% of your credit score, followed closely by keeping credit utilization low (under 30%).'
+        },
+        {
+          q: 'What does "Pay Yourself First" mean?',
+          opts: ['Buy luxury clothes before paying rent', 'Automatically move money to savings/investing as soon as you get paid', 'Never pay utility bills', 'Spend every paycheck to zero'],
+          ans: 1,
+          exp: 'Automating savings right after payday ensures your future self gets funded before optional wants absorb the rest.'
+        },
+        {
+          q: 'Between a Government Bond and a single Tech Startup stock, which is usually riskier?',
+          opts: ['Government Bond', 'High-yield Savings', 'Single Tech Startup stock', 'They have identical risk'],
+          ans: 2,
+          exp: 'Higher potential return almost always comes with higher risk and volatility. Match risk to your time horizon.'
+        },
+        {
+          q: 'What is a "sinking fund"?',
+          opts: ['A failing investment', 'Money saved gradually for a planned future expense (like travel or repairs)', 'A government tax', 'A credit card fee'],
+          ans: 1,
+          exp: 'Saving a small amount monthly for predictable future expenses prevents them from turning into emergencies or debt!'
+        },
+        {
+          q: 'Why does Insurance matter in a personal financial plan?',
+          opts: ['It guarantees getting rich overnight', 'It transfers catastrophic financial risk for a smaller predictable fee', 'It replaces the need for income', 'It stops inflation'],
+          ans: 1,
+          exp: 'Insurance acts as a financial shock absorber so a rare accident or illness doesn\'t wipe out years of savings.'
+        },
+        {
+          q: 'Which choice is a "Need" rather than a "Want"?',
+          opts: ['Designer sneakers', 'Concert VIP pass', 'Basic groceries & rent', 'Limited-edition console'],
+          ans: 2,
+          exp: 'Needs are essentials required for health, safety, and work. Wants add joy and comfort—totally okay when budgeted!'
+        }
+      ];
+
+      const RANDOM_EVENTS = [
+        {
+          id: 'bike_repair', icon: '🔧', title: 'Unexpected Bike / Transit Repair',
+          text: 'A sudden breakdown costs $180 to fix right away.',
+          kind: 'emergency', cost: 180, insuredCost: 45,
+          tip: 'An Emergency Fund or Insurance turns a crisis into a minor bump!'
+        },
+        {
+          id: 'tax_refund', icon: '🧾', title: 'Tax Refund Arrived!',
+          text: 'You overpaid taxes earlier and receive a surprise refund.',
+          kind: 'gain', amount: 165,
+          tip: 'Windfalls are awesome moments to boost savings or crush debt!'
+        },
+        {
+          id: 'medical', icon: '🏥', title: 'Surprise Dental Bill',
+          text: 'An urgent checkup costs $240 without coverage.',
+          kind: 'emergency', cost: 240, insuredCost: 60,
+          tip: 'Health insurance dramatically reduces unexpected out-of-pocket costs.'
+        },
+        {
+          id: 'freelance', icon: '✨', title: 'Weekend Freelance Gig',
+          text: 'A neighbor loved your work and paid you a bonus!',
+          kind: 'gain', amount: 140,
+          tip: 'Side income accelerates your savings rate without cutting joy.'
+        },
+        {
+          id: 'inflation', icon: '🛒', title: 'Grocery Prices Tick Up',
+          text: 'Inflation nudged your monthly grocery cost up by +$15.',
+          kind: 'inflation', delta: 15,
+          tip: 'Prices rise gradually over time—investing helps protect purchasing power.'
+        },
+        {
+          id: 'market_boom', icon: '🎉', title: 'Sunny Market Rally!',
+          text: 'Consumer confidence is high—stocks tend to bounce up this month!',
+          kind: 'market', bias: 0.08,
+          tip: 'Staying invested consistently lets you catch good months alongside dips.'
+        },
+        {
+          id: 'market_dip', icon: '🌧️', title: 'Market Jitters',
+          text: 'Investors are nervous this month—volatile stocks may dip briefly.',
+          kind: 'market', bias: -0.07,
+          tip: 'Dips are normal! Panic-selling locks in losses, while diversification cushions drops.'
+        },
+        {
+          id: 'scholarship', icon: '🏅', title: 'Community Grant!',
+          text: 'Your financial literacy streak earned a $120 bonus grant!',
+          kind: 'gain', amount: 120,
+          tip: 'Keep investing in your skills—learning pays lifelong dividends.'
+        },
+        {
+          id: 'phone_crack', icon: '📵', title: 'Cracked Screen!',
+          text: 'Oops! Replacing a cracked phone screen costs $135.',
+          kind: 'emergency', cost: 135, insuredCost: 35,
+          tip: 'Sinking funds and protective insurance keep surprises off your credit card.'
+        },
+        {
+          id: 'dividend', icon: '💹', title: 'Bonus Dividend Payout',
+          text: 'Companies shared profits with investors!',
+          kind: 'dividend',
+          tip: 'Owned assets can generate passive income while you sleep.'
+        }
+      ];
+
+      const BADGE_DEFS = [
+        { id: 'saver', name: 'Safety Net', icon: '🛡️', desc: 'Reach $1,200+ in Savings (3-mo emergency fund).' },
+        { id: 'investor', name: 'Diversified', icon: '🌍', desc: 'Own all 3 investment asset types at once.' },
+        { id: 'scholar', name: 'Quiz Whiz', icon: '🎓', desc: 'Answer 5+ financial quizzes correctly.' },
+        { id: 'debtfree', name: 'Debt-Free Hero', icon: '✨', desc: 'Finish Month 12 with $0 debt.' },
+        { id: 'compound', name: 'Compound Master', icon: '🌱', desc: 'Earn $100+ total in savings interest.' },
+        { id: 'balanced', name: 'Balanced Life', icon: '😊', desc: 'Finish with 75%+ Happiness & $2,500+ Net Worth.' }
+      ];
+
+      /* ======================================================================
+       * 2. PROCEDURAL WEB AUDIO SYNTHESIZER (NO EXTERNAL FILES)
+       * ====================================================================== */
+      const SoundFX = {
+        ctx: null,
+        muted: false,
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        tone(freq, dur = 0.12, type = 'sine', gain = 0.12, slideTo = null, delay = 0) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(gain, now + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        },
+        coin() {
+          this.tone(784, 0.09, 'triangle', 0.11, 1046, 0);
+          this.tone(1318, 0.14, 'sine', 0.08, null, 0.05);
+        },
+        click() { this.tone(460, 0.05, 'triangle', 0.07, 520, 0); },
+        good() {
+          this.tone(523, 0.12, 'triangle', 0.11, null, 0);
+          this.tone(659, 0.12, 'triangle', 0.11, null, 0.08);
+          this.tone(784, 0.22, 'triangle', 0.12, null, 0.16);
+        },
+        bad() {
+          this.tone(240, 0.16, 'sawtooth', 0.07, 175, 0);
+          this.tone(180, 0.22, 'sawtooth', 0.06, 130, 0.12);
+        },
+        month() {
+          this.tone(440, 0.12, 'sine', 0.1, null, 0);
+          this.tone(554, 0.12, 'sine', 0.1, null, 0.09);
+          this.tone(659, 0.16, 'sine', 0.1, null, 0.18);
+          this.tone(880, 0.3, 'triangle', 0.11, null, 0.27);
+        },
+        win() {
+          [523, 659, 784, 1046, 1318].forEach((n, i) => {
+            this.tone(n, i === 4 ? 0.45 : 0.14, 'triangle', 0.11, null, i * 0.09);
+          });
+        }
+      };
+
+      /* ======================================================================
+       * 3. GAME STATE
+       * ====================================================================== */
+      let state = null;
+
+      function createFreshState() {
+        const assets = {};
+        CONFIG.assets.forEach(a => {
+          assets[a.id] = {
+            price: a.basePrice,
+            shares: 0,
+            history: [a.basePrice],
+            costBasis: 0
+          };
+        });
+
+        return {
+          started: false,
+          finished: false,
+          month: 1,
+          cash: 500,
+          savings: 200,
+          debt: 0,
+          happiness: 75,
+          creditScore: 680,
+          insured: false,
+          groceriesCost: CONFIG.baseEssentials.groceries,
+          workedThisMonth: false,
+          billsPaidThisMonth: false,
+          quizDoneThisMonth: false,
+          wantsBoughtThisMonth: [],
+          jobLevel: 1,
+          quizzesCorrect: 0,
+          quizzesAsked: [],
+          totalInterestEarned: 0,
+          totalInterestPaid: 0,
+          totals: { needs: 0, wants: 0, saved: 0 },
+          assets,
+          marketBiasNext: 0,
+          badges: {},
+          history: [{ month: 0, netWorth: 700, debt: 0, cash: 500, savings: 200, inv: 0 }],
+          lastMonthReport: null,
+          // World player state
+          player: {
+            x: 550, y: 345, vx: 0, vy: 0, dir: 1, walkPhase: 0,
+            targetX: null, targetY: null, targetBldg: null, moving: false
+          },
+          hoverBldg: null,
+          nearBldg: null,
+          activeModal: null
+        };
+      }
+
+      function getInvestmentsValue() {
+        let sum = 0;
+        for (const a of CONFIG.assets) {
+          sum += state.assets[a.id].shares * state.assets[a.id].price;
+        }
+        return Math.round(sum);
+      }
+
+      function getNetWorth() {
+        return Math.round(state.cash + state.savings + getInvestmentsValue() - state.debt);
+      }
+
+      function getCurrentJob() {
+        let chosen = CONFIG.jobs[0];
+        for (const j of CONFIG.jobs) {
+          if (state.jobLevel >= j.minLevel) chosen = j;
+        }
+        return chosen;
+      }
+
+      function getEssentialsTotal(includeInsurance = state.insured) {
+        return CONFIG.baseEssentials.rent + state.groceriesCost + CONFIG.baseEssentials.utilities +
+          (includeInsurance ? CONFIG.baseEssentials.insurance : 0);
+      }
+
+      function money(n) {
+        const sign = n < 0 ? '−' : '';
+        return sign + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+      }
+
+      function checkBadges() {
+        const unlock = (id, label) => {
+          if (!state.badges[id]) {
+            state.badges[id] = true;
+            toast(`🏅 Badge Unlocked: ${label}!`, 'good');
+            spawnConfetti(state.player.x, state.player.y - 20, 26);
+          }
+        };
+        if (state.savings >= CONFIG.emergencyTarget) unlock('saver', 'Safety Net');
+        const ownedTypes = CONFIG.assets.filter(a => state.assets[a.id].shares > 0.001).length;
+        if (ownedTypes === 3) unlock('investor', 'Diversified');
+        if (state.quizzesCorrect >= 5) unlock('scholar', 'Quiz Whiz');
+        if (state.totalInterestEarned >= 100) unlock('compound', 'Compound Master');
+        if (state.finished && state.debt <= 0) unlock('debtfree', 'Debt-Free Hero');
+        if (state.finished && state.happiness >= 75 && getNetWorth() >= 2500) unlock('balanced', 'Balanced Life');
+      }
+
+      function recordMonthlyHistory() {
+        state.history.push({
+          month: state.month,
+          netWorth: getNetWorth(),
+          debt: Math.round(state.debt),
+          cash: Math.round(state.cash),
+          savings: Math.round(state.savings),
+          inv: getInvestmentsValue()
+        });
+      }
+
+      /* ======================================================================
+       * 4. PARTICLES & FLOATING WORLD TEXT
+       * ====================================================================== */
+      const floatingTexts = [];
+      const particles = [];
+      const butterflies = [];
+      const clouds = [];
+
+      function initAmbient() {
+        butterflies.length = 0;
+        for (let i = 0; i < 6; i++) {
+          butterflies.push({
+            x: 120 + Math.random() * (WORLD_W - 240),
+            y: 100 + Math.random() * (WORLD_H - 200),
+            ang: Math.random() * Math.PI * 2,
+            speed: 18 + Math.random() * 14,
+            wing: Math.random() * 10,
+            color: ['#ffe46b', '#ff9ec7', '#8ce8ff', '#fff'][i % 4]
+          });
+        }
+        clouds.length = 0;
+        for (let i = 0; i < 4; i++) {
+          clouds.push({
+            x: Math.random() * WORLD_W,
+            y: 80 + i * 145,
+            r: 55 + Math.random() * 45,
+            speed: 10 + Math.random() * 10
+          });
+        }
+      }
+
+      function addFloatText(x, y, text, color = '#ffe066') {
+        floatingTexts.push({ x, y, text, color, life: 1.5, maxLife: 1.5 });
+      }
+
+      function spawnConfetti(x, y, count = 20) {
+        const colors = ['#f4b930', '#26a66a', '#3498c8', '#e05a47', '#9b7be8', '#ffffff'];
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 55 + Math.random() * 125;
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp - 90,
+            size: 4 + Math.random() * 4,
+            color: colors[i % colors.length],
+            life: 0.9 + Math.random() * 0.5,
+            maxLife: 1.4,
+            rot: Math.random() * 6,
+            vrot: (Math.random() - 0.5) * 8,
+            type: 'confetti'
+          });
+        }
+      }
+
+      function spawnDust(x, y) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 18,
+          vy: -8 - Math.random() * 12,
+          size: 3 + Math.random() * 3,
+          color: 'rgba(240, 228, 198, 0.7)',
+          life: 0.42,
+          maxLife: 0.42,
+          rot: 0, vrot: 0,
+          type: 'dust'
+        });
+      }
+
+      /* ======================================================================
+       * 5. BONUS WORK MINI-GAME (12s COIN CATCHER)
+       * ====================================================================== */
+      const MiniGame = {
+        active: false,
+        timer: 12,
+        earned: 0,
+        bucketX: WORLD_W / 2,
+        items: [],
+        spawnTimer: 0,
+        pointerX: null,
+
+        start() {
+          closeModal();
+          this.active = true;
+          this.timer = 12;
+          this.earned = 0;
+          this.items = [];
+          this.spawnTimer = 0;
+          this.bucketX = WORLD_W / 2;
+          document.getElementById('miniGameHud').classList.add('active');
+          document.getElementById('questStrip').style.display = 'none';
+          SoundFX.click();
+          toast('💼 Bonus Shift! Catch 💰 Coins & Bills, dodge 🚨 Scams!', 'good');
+        },
+
+        update(dt, keys) {
+          if (!this.active) return;
+          this.timer -= dt;
+
+          // Move catcher
+          const speed = 640;
+          if (keys['ArrowLeft'] || keys['KeyA']) {
+            this.bucketX -= speed * dt;
+            this.pointerX = null;
+          }
+          if (keys['ArrowRight'] || keys['KeyD']) {
+            this.bucketX += speed * dt;
+            this.pointerX = null;
+          }
+          if (this.pointerX !== null) {
+            const dx = this.pointerX - this.bucketX;
+            this.bucketX += dx * Math.min(1, dt * 15);
+          }
+          this.bucketX = Math.max(70, Math.min(WORLD_W - 70, this.bucketX));
+
+          // Spawn items
+          this.spawnTimer -= dt;
+          if (this.spawnTimer <= 0) {
+            this.spawnTimer = 0.34;
+            const r = Math.random();
+            let item;
+            if (r < 0.5) {
+              item = { type: 'coin', icon: '🪙', val: 25, vy: 220 + Math.random() * 90 };
+            } else if (r < 0.78) {
+              item = { type: 'bill', icon: '💵', val: 45, vy: 260 + Math.random() * 100 };
+            } else {
+              item = { type: 'scam', icon: '🚨', val: -30, vy: 250 + Math.random() * 110 };
+            }
+            item.x = 70 + Math.random() * (WORLD_W - 140);
+            item.y = 40;
+            item.r = 24;
+            this.items.push(item);
+          }
+
+          // Update items
+          const bucketY = WORLD_H - 96;
+          for (let i = this.items.length - 1; i >= 0; i--) {
+            const it = this.items[i];
+            it.y += it.vy * dt;
+            if (Math.abs(it.x - this.bucketX) < 58 && Math.abs(it.y - bucketY) < 42) {
+              if (it.val > 0) {
+                this.earned += it.val;
+                SoundFX.coin();
+                addFloatText(it.x, it.y - 10, `+$${it.val}`, '#79f2a8');
+                spawnConfetti(it.x, it.y, 6);
+              } else {
+                this.earned = Math.max(0, this.earned + it.val);
+                SoundFX.bad();
+                addFloatText(it.x, it.y - 10, `-$30 Scam!`, '#ff8a7a');
+              }
+              this.items.splice(i, 1);
+            } else if (it.y > WORLD_H + 30) {
+              this.items.splice(i, 1);
+            }
+          }
+
+          document.getElementById('mgTimer').textContent = `⏱️ ${Math.max(0, Math.ceil(this.timer))}s`;
+          document.getElementById('mgEarned').textContent = `💰 +$${this.earned}`;
+
+          if (this.timer <= 0) {
+            this.finish();
+          }
+        },
+
+        finish() {
+          this.active = false;
+          document.getElementById('miniGameHud').classList.remove('active');
+          document.getElementById('questStrip').style.display = 'flex';
+          const job = getCurrentJob();
+          const total = job.pay + this.earned;
+          state.cash += total;
+          state.workedThisMonth = true;
+          state.happiness = Math.max(15, state.happiness - 4);
+          SoundFX.good();
+          spawnConfetti(state.player.x, state.player.y - 25, 32);
+          addFloatText(state.player.x, state.player.y - 50, `+${money(total)} Payday!`, '#79f2a8');
+          toast(`💼 Payday! Base ${money(job.pay)} + Bonus ${money(this.earned)} = ${money(total)}!`, 'good');
+          updateHUD();
+        },
+
+        draw(ctx) {
+          if (!this.active) return;
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 29, 44, 0.72)';
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+          // Falling lane glow
+          const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+          grad.addColorStop(0, 'rgba(244, 185, 48, 0.08)');
+          grad.addColorStop(1, 'rgba(38, 166, 106, 0.14)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(30, 0, WORLD_W - 60, WORLD_H);
+
+          // Falling items
+          ctx.font = '38px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          for (const it of this.items) {
+            ctx.beginPath();
+            ctx.arc(it.x, it.y, 26, 0, Math.PI * 2);
+            ctx.fillStyle = it.val > 0 ? 'rgba(255,255,255,0.18)' : 'rgba(224,90,71,0.3)';
+            ctx.fill();
+            ctx.fillText(it.icon, it.x, it.y + 2);
+          }
+
+          // Catcher basket
+          const bx = this.bucketX;
+          const by = WORLD_H - 96;
+          ctx.fillStyle = '#f4b930';
+          roundRect(ctx, bx - 52, by - 16, 104, 34, 12);
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#966304';
+          ctx.stroke();
+
+          ctx.fillStyle = '#2b1d00';
+          ctx.font = '800 15px "Trebuchet MS", sans-serif';
+          ctx.fillText('PAYDAY BAG', bx, by + 2);
+
+          // Little player peeking behind
+          drawPlayerSprite(ctx, bx, by - 36, 1, 0, 0.85);
+          ctx.restore();
+        }
+      };
+
+      /* ======================================================================
+       * 6. HI-DPI CANVAS RENDERER
+       * ====================================================================== */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      let view = { scale: 1, offX: 0, offY: 0, cw: WORLD_W, ch: WORLD_H };
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        view.cw = rect.width;
+        view.ch = rect.height;
+
+        // Uniform contain-ish scale with grass backdrop bleeding to edges
+        const scaleX = rect.width / WORLD_W;
+        const scaleY = rect.height / WORLD_H;
+        view.scale = Math.min(scaleX, scaleY);
+        view.offX = (rect.width - WORLD_W * view.scale) * 0.5;
+        view.offY = (rect.height - WORLD_H * view.scale) * 0.5;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function screenToWorld(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        return {
+          x: (sx - view.offX) / view.scale,
+          y: (sy - view.offY) / view.scale
+        };
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      }
+
+      const TREES = [
+        { x: 56, y: 120, s: 1.05 }, { x: 64, y: 270, s: 0.9 }, { x: 350, y: 112, s: 0.95 },
+        { x: 405, y: 145, s: 0.78 }, { x: 710, y: 112, s: 1.0 }, { x: 752, y: 158, s: 0.8 },
+        { x: 1038, y: 122, s: 0.95 }, { x: 1042, y: 280, s: 0.85 }, { x: 72, y: 455, s: 1.05 },
+        { x: 96, y: 585, s: 0.9 }, { x: 382, y: 590, s: 0.85 }, { x: 720, y: 595, s: 0.88 },
+        { x: 1036, y: 510, s: 1.0 }, { x: 1010, y: 605, s: 0.82 }
+      ];
+
+      const FLOWERS = [];
+      for (let i = 0; i < 36; i++) {
+        FLOWERS.push({
+          x: 40 + ((i * 197) % (WORLD_W - 80)),
+          y: 55 + ((i * 131) % (WORLD_H - 110)),
+          c: ['#fff7b0', '#ffb8d1', '#b8e8ff', '#ffe29a'][i % 4]
+        });
+      }
+
+      function drawWorld(time) {
+        // Fill outer edges with sunlit meadow color
+        ctx.fillStyle = '#5c9d53';
+        ctx.fillRect(0, 0, view.cw, view.ch);
+
+        ctx.save();
+        ctx.translate(view.offX, view.offY);
+        ctx.scale(view.scale, view.scale);
+
+        // Base Meadow Gradient
+        const grassGrad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+        grassGrad.addColorStop(0, '#6db35f');
+        grassGrad.addColorStop(0.5, '#62a957');
+        grassGrad.addColorStop(1, '#56984d');
+        ctx.fillStyle = grassGrad;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // Subtle sunlit patches
+        ctx.fillStyle = 'rgba(255, 250, 196, 0.1)';
+        ctx.beginPath();
+        ctx.ellipse(260, 210, 220, 110, 0.1, 0, Math.PI * 2);
+        ctx.ellipse(820, 440, 240, 120, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Winding River across middle-horizontal band
+        drawRiver(time);
+
+        // Cobblestone Paths connecting all 6 buildings to the central plaza
+        drawRoads();
+
+        // Flowers
+        for (const f of FLOWERS) {
+          if (f.y > 312 && f.y < 388) continue; // skip river
+          ctx.fillStyle = f.c;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Bridges over river
+        drawBridge(205, 345);
+        drawBridge(550, 345);
+        drawBridge(895, 345);
+
+        // Trees behind upper buildings
+        for (const t of TREES) {
+          if (t.y < 320) drawTree(t.x, t.y, t.s, time);
+        }
+
+        // Draw Buildings
+        for (const b of BUILDINGS) {
+          drawBuilding(b, time);
+        }
+
+        // Central Town Fountain in plaza
+        drawFountain(550, 345, time);
+
+        // Player Character
+        if (!MiniGame.active) {
+          drawPlayerSprite(ctx, state.player.x, state.player.y, state.player.dir, state.player.walkPhase, 1);
+        }
+
+        // Foreground Trees
+        for (const t of TREES) {
+          if (t.y >= 320) drawTree(t.x, t.y, t.s, time);
+        }
+
+        // Butterflies
+        for (const bf of butterflies) {
+          const flap = Math.sin(time * 14 + bf.wing) * 3.5;
+          ctx.save();
+          ctx.translate(bf.x, bf.y);
+          ctx.fillStyle = bf.color;
+          ctx.beginPath();
+          ctx.ellipse(-3, 0, 3.5, Math.max(1.2, 3 + flap * 0.4), -0.4, 0, Math.PI * 2);
+          ctx.ellipse(3, 0, 3.5, Math.max(1.2, 3 + flap * 0.4), 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Soft drifting cloud shadows
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        for (const cl of clouds) {
+          ctx.beginPath();
+          ctx.ellipse(cl.x, cl.y, cl.r * 1.4, cl.r * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Particles
+        for (const p of particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.type === 'confetti') {
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Walk Target Ring
+        if (state.player.targetX !== null && !MiniGame.active) {
+          const pulse = 1 + Math.sin(time * 8) * 0.18;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 224, 102, 0.85)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(state.player.targetX, state.player.targetY, 16 * pulse, 9 * pulse, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Mini-game overlay if running
+        MiniGame.draw(ctx);
+
+        // Floating Texts on top
+        ctx.font = '800 18px "Trebuchet MS", sans-serif';
+        ctx.textAlign = 'center';
+        for (const ft of floatingTexts) {
+          const alpha = Math.min(1, ft.life / (ft.maxLife * 0.45));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(18, 30, 44, 0.9)';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawRiver(time) {
+        // Sandy bank
+        ctx.fillStyle = '#d9c598';
+        ctx.beginPath();
+        ctx.moveTo(0, 304);
+        ctx.bezierCurveTo(280, 290, 560, 322, 820, 302);
+        ctx.bezierCurveTo(960, 292, 1050, 306, WORLD_W, 308);
+        ctx.lineTo(WORLD_W, 388);
+        ctx.bezierCurveTo(920, 398, 660, 376, 400, 392);
+        ctx.bezierCurveTo(220, 402, 80, 384, 0, 384);
+        ctx.closePath();
+        ctx.fill();
+
+        // Deep sparkling water
+        const waterGrad = ctx.createLinearGradient(0, 314, 0, 382);
+        waterGrad.addColorStop(0, '#3e9fc4');
+        waterGrad.addColorStop(0.5, '#4eb4d6');
+        waterGrad.addColorStop(1, '#318db2');
+        ctx.fillStyle = waterGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 316);
+        ctx.bezierCurveTo(280, 302, 560, 334, 820, 314);
+        ctx.bezierCurveTo(960, 304, 1050, 318, WORLD_W, 320);
+        ctx.lineTo(WORLD_W, 376);
+        ctx.bezierCurveTo(920, 386, 660, 364, 400, 380);
+        ctx.bezierCurveTo(220, 390, 80, 372, 0, 372);
+        ctx.closePath();
+        ctx.fill();
+
+        // Animated ripples
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 14; i++) {
+          const rx = ((i * 95 + time * 26) % (WORLD_W + 60)) - 30;
+          const ry = 330 + (i % 3) * 18 + Math.sin(time * 2 + i) * 2.5;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx + 26, ry);
+          ctx.stroke();
+        }
+      }
+
+      function drawBridge(cx, cy) {
+        if (cx === 550) return; // central fountain island instead
+        ctx.save();
+        ctx.fillStyle = '#a67444';
+        roundRect(ctx, cx - 34, cy - 48, 68, 96, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#6c4824';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        // Planks
+        ctx.strokeStyle = '#7d542b';
+        ctx.lineWidth = 2;
+        for (let y = cy - 36; y <= cy + 36; y += 14) {
+          ctx.beginPath();
+          ctx.moveTo(cx - 32, y);
+          ctx.lineTo(cx + 32, y);
+          ctx.stroke();
+        }
+        // Railings
+        ctx.fillStyle = '#c9935b';
+        ctx.fillRect(cx - 38, cy - 50, 8, 100);
+        ctx.fillRect(cx + 30, cy - 50, 8, 100);
+        ctx.restore();
+      }
+
+      function drawRoads() {
+        ctx.save();
+        ctx.fillStyle = '#e7d6b3';
+        // North road
+        roundRect(ctx, 175, 258, 745, 36, 18);
+        ctx.fill();
+        // South road
+        roundRect(ctx, 200, 412, 715, 36, 18);
+        ctx.fill();
+        // Connectors to doors
+        roundRect(ctx, 188, 258, 34, 176, 12); ctx.fill(); // west
+        roundRect(ctx, 532, 240, 36, 206, 12); ctx.fill(); // center north-south
+        roundRect(ctx, 878, 258, 34, 176, 12); ctx.fill(); // east
+        // South building drops
+        roundRect(ctx, 208, 430, 34, 130, 12); ctx.fill();
+        roundRect(ctx, 538, 430, 34, 145, 12); ctx.fill();
+        roundRect(ctx, 878, 430, 34, 130, 12); ctx.fill();
+
+        // Central Island Plaza around fountain
+        ctx.fillStyle = '#d9c598';
+        ctx.beginPath();
+        ctx.ellipse(550, 345, 102, 66, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e7d6b3';
+        ctx.beginPath();
+        ctx.ellipse(550, 345, 88, 54, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft cobblestone dots
+        ctx.fillStyle = 'rgba(148, 124, 82, 0.25)';
+        for (let x = 200; x < 900; x += 38) {
+          ctx.beginPath();
+          ctx.ellipse(x, 276 + (x % 3) * 3, 5, 3, 0, 0, Math.PI * 2);
+          ctx.ellipse(x + 12, 430 + (x % 3) * 3, 5, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawFountain(cx, cy, time) {
+        ctx.save();
+        // Basin shadow
+        ctx.fillStyle = 'rgba(20, 40, 30, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 12, 38, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Stone rim
+        ctx.fillStyle = '#cfd8e0';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 34, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#8b99a8';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        // Water
+        ctx.fillStyle = '#4fc3e8';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 2, 26, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Center spout
+        ctx.fillStyle = '#e6edf3';
+        ctx.fillRect(cx - 5, cy - 22, 10, 20);
+        // Sparkling jet
+        const jet = Math.sin(time * 7) * 3;
+        ctx.fillStyle = '#d4f6ff';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 26 + jet * 0.4, 5, 0, Math.PI * 2);
+        ctx.arc(cx - 8, cy - 16 - jet * 0.5, 3, 0, Math.PI * 2);
+        ctx.arc(cx + 8, cy - 16 + jet * 0.5, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawTree(x, y, s, time) {
+        const sway = Math.sin(time * 1.8 + x * 0.05) * 2.5 * s;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(s, s);
+        // Shadow
+        ctx.fillStyle = 'rgba(22, 48, 20, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 24, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Trunk
+        ctx.fillStyle = '#7c5230';
+        ctx.fillRect(-6, -12, 12, 26);
+        // Foliage puffs
+        ctx.fillStyle = '#2d7a42';
+        ctx.beginPath();
+        ctx.arc(-12 + sway * 0.6, -16, 18, 0, Math.PI * 2);
+        ctx.arc(12 + sway * 0.6, -16, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#3b9b50';
+        ctx.beginPath();
+        ctx.arc(sway, -28, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#56bc63';
+        ctx.beginPath();
+        ctx.arc(-5 + sway, -34, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function hasObjective(id) {
+        if (id === 'work' && !state.workedThisMonth) return 'gold';
+        if (id === 'home' && !state.billsPaidThisMonth) return 'red';
+        if (id === 'academy' && !state.quizDoneThisMonth) return 'gold';
+        return null;
+      }
+
+      function drawBuilding(b, time) {
+        const isHover = state.hoverBldg === b.id || state.nearBldg === b.id;
+        const left = b.x - b.w / 2;
+        const top = b.y - b.h / 2;
+
+        ctx.save();
+        // Ground shadow
+        ctx.fillStyle = 'rgba(18, 36, 20, 0.24)';
+        roundRect(ctx, left - 6, top + b.h - 24, b.w + 16, 30, 12);
+        ctx.fill();
+
+        // Hover / near glowing ring
+        if (isHover) {
+          ctx.strokeStyle = 'rgba(255, 228, 102, 0.9)';
+          ctx.lineWidth = 4;
+          roundRect(ctx, left - 6, top - 6, b.w + 12, b.h + 12, 16);
+          ctx.stroke();
+        }
+
+        // Main wall
+        ctx.fillStyle = b.wall;
+        roundRect(ctx, left + 8, top + 34, b.w - 16, b.h - 36, 6);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(34, 48, 63, 0.25)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Architectural trim
+        if (b.id === 'bank') {
+          ctx.fillStyle = '#d8e3df';
+          for (let i = 0; i < 4; i++) {
+            ctx.fillRect(left + 20 + i * 36, top + 40, 12, b.h - 46);
+          }
+        }
+        if (b.id === 'market') {
+          // Striped awning
+          const stripeW = (b.w - 16) / 6;
+          for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = i % 2 === 0 ? '#e05a47' : '#fff8ec';
+            ctx.fillRect(left + 8 + i * stripeW, top + 36, stripeW, 18);
+          }
+        }
+
+        // Door
+        ctx.fillStyle = b.accent;
+        roundRect(ctx, b.x - 16, b.y + b.h / 2 - 42, 32, 40, 6);
+        ctx.fill();
+        ctx.fillStyle = '#ffd766';
+        ctx.beginPath();
+        ctx.arc(b.x + 8, b.y + b.h / 2 - 20, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cozy lit windows
+        ctx.fillStyle = '#a7e0f7';
+        ctx.strokeStyle = 'rgba(34,48,63,0.35)';
+        ctx.lineWidth = 2;
+        roundRect(ctx, left + 22, top + 58, 28, 24, 4); ctx.fill(); ctx.stroke();
+        roundRect(ctx, left + b.w - 50, top + 58, 28, 24, 4); ctx.fill(); ctx.stroke();
+
+        // Pitched Roof
+        ctx.fillStyle = b.roof;
+        ctx.beginPath();
+        ctx.moveTo(left - 6, top + 42);
+        ctx.lineTo(b.x, top - 8);
+        ctx.lineTo(left + b.w + 6, top + 42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Roof emblem disc
+        ctx.fillStyle = '#fff9ea';
+        ctx.beginPath();
+        ctx.arc(b.x, top + 24, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = b.accent;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.font = '21px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(b.icon, b.x, top + 25);
+
+        // Chimney smoke puff on Home
+        if (b.id === 'home') {
+          ctx.fillStyle = '#8b4e3f';
+          ctx.fillRect(b.x + 34, top + 2, 16, 26);
+          const puffY = (time * 18) % 34;
+          ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 0.55 - puffY / 58)})`;
+          ctx.beginPath();
+          ctx.arc(b.x + 42 + Math.sin(time * 2) * 5, top - 4 - puffY, 7 + puffY * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Building Name Plaque
+        ctx.font = '800 13px "Trebuchet MS", sans-serif';
+        const tw = ctx.measureText(b.name).width + 20;
+        ctx.fillStyle = isHover ? '#f4b930' : 'rgba(21, 34, 50, 0.88)';
+        roundRect(ctx, b.x - tw / 2, b.y + b.h / 2 + 4, tw, 24, 10);
+        ctx.fill();
+        ctx.fillStyle = isHover ? '#221800' : '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(b.name, b.x, b.y + b.h / 2 + 16);
+
+        // Pulsing objective beacon above roof
+        const obj = hasObjective(b.id);
+        if (obj) {
+          const bob = Math.sin(time * 5.2) * 5;
+          ctx.fillStyle = obj === 'red' ? '#e05a47' : '#f4b930';
+          ctx.beginPath();
+          ctx.arc(b.x + b.w * 0.36, top + 2 + bob, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#fff';
+          ctx.stroke();
+          ctx.fillStyle = obj === 'red' ? '#fff' : '#2b1d00';
+          ctx.font = '900 15px "Trebuchet MS", sans-serif';
+          ctx.fillText('!', b.x + b.w * 0.36, top + 3 + bob);
+        }
+
+        ctx.restore();
+      }
+
+      function drawPlayerSprite(c, x, y, dir, walkPhase, scale = 1) {
+        const bob = Math.abs(Math.sin(walkPhase)) * 5;
+        const swing = Math.sin(walkPhase) * 6;
+        c.save();
+        c.translate(x, y);
+        c.scale(scale, scale);
+
+        // Shadow
+        c.fillStyle = 'rgba(18, 36, 20, 0.3)';
+        c.beginPath();
+        c.ellipse(0, 6, 15, 7, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Legs
+        c.fillStyle = '#253951';
+        c.fillRect(-8, -8 + swing * 0.35, 6, 12);
+        c.fillRect(2, -8 - swing * 0.35, 6, 12);
+
+        // Body (teal explorer tunic)
+        c.fillStyle = '#26a68d';
+        roundRect(c, -12, -26 - bob, 24, 21, 8);
+        c.fill();
+        c.strokeStyle = '#14594b';
+        c.lineWidth = 2;
+        c.stroke();
+
+        // Gold satchel strap
+        c.strokeStyle = '#f4b930';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(-9, -24 - bob);
+        c.lineTo(9, -8 - bob);
+        c.stroke();
+
+        // Head
+        c.fillStyle = '#f8d2b0';
+        c.beginPath();
+        c.arc(0, -37 - bob, 13, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#b98862';
+        c.lineWidth = 1.8;
+        c.stroke();
+
+        // Adventurer Cap
+        c.fillStyle = '#e05a47';
+        c.beginPath();
+        c.arc(0, -40 - bob, 13, Math.PI, 0);
+        c.closePath();
+        c.fill();
+        c.fillRect(dir === 1 ? -2 : -16, -42 - bob, 18, 4);
+
+        // Eyes
+        c.fillStyle = '#1c2b3a';
+        const ex = dir * 2.5;
+        c.beginPath();
+        c.arc(ex - 3.5, -36 - bob, 2, 0, Math.PI * 2);
+        c.arc(ex + 3.5, -36 - bob, 2, 0, Math.PI * 2);
+        c.fill();
+
+        // Smile
+        c.strokeStyle = '#8b4d38';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(ex, -33 - bob, 3.5, 0.2, Math.PI - 0.2);
+        c.stroke();
+
+        c.restore();
+      }
+
+      /* ======================================================================
+       * 7. UI & MODALS
+       * ====================================================================== */
+      const elOverlay = document.getElementById('modalOverlay');
+      const elModalBox = document.getElementById('modalBox');
+      const elTitle = document.getElementById('modalTitle');
+      const elSub = document.getElementById('modalSub');
+      const elBody = document.getElementById('modalBody');
+      const elFooter = document.getElementById('modalFooter');
+
+      function openModal(title, sub, bodyHtml, footerHtml = '', wide = false) {
+        elTitle.innerHTML = title;
+        elSub.textContent = sub;
+        elBody.innerHTML = bodyHtml;
+        elFooter.innerHTML = footerHtml;
+        elModalBox.classList.toggle('wide', wide);
+        elOverlay.classList.add('open');
+        state.activeModal = true;
+      }
+
+      function closeModal() {
+        elOverlay.classList.remove('open');
+        state.activeModal = null;
+      }
+
+      function toast(msg, kind = '') {
+        const wrap = document.getElementById('toastWrap');
+        const div = document.createElement('div');
+        div.className = 'toast ' + kind;
+        div.textContent = msg;
+        wrap.appendChild(div);
+        setTimeout(() => div.remove(), 3000);
+      }
+
+      function updateHUD() {
+        document.getElementById('hudMonth').textContent = state.finished
+          ? 'Year Complete!'
+          : `Month ${state.month} / ${MAX_MONTHS}`;
+        document.getElementById('btnNextMonth').textContent = state.finished
+          ? '🏆 View Report'
+          : '⏭️ Next Month';
+        document.getElementById('hudCash').textContent = money(state.cash);
+        document.getElementById('hudSave').textContent = money(state.savings);
+        document.getElementById('hudInv').textContent = money(getInvestmentsValue());
+        document.getElementById('hudDebt').textContent = money(state.debt);
+        document.getElementById('hudNet').textContent = money(getNetWorth());
+        document.getElementById('hudHappy').textContent = `${Math.round(state.happiness)}%`;
+        document.getElementById('hudCredit').textContent = Math.round(state.creditScore);
+
+        // Dock alert badges
+        document.querySelectorAll('.dock-btn[data-bldg]').forEach(btn => {
+          const id = btn.dataset.bldg;
+          const obj = hasObjective(id);
+          btn.classList.toggle('alert', obj === 'gold');
+          btn.classList.toggle('alert-red', obj === 'red');
+        });
+
+        // Quest strip hint
+        const tasks = [];
+        if (!state.workedThisMonth) tasks.push('Work Guild');
+        if (!state.billsPaidThisMonth) tasks.push('Home Bills');
+        if (!state.quizDoneThisMonth) tasks.push('Quiz Academy');
+        const qEl = document.getElementById('questText');
+        if (state.finished) {
+          qEl.textContent = 'Quest complete! View your report or start a new year.';
+        } else if (tasks.length > 0) {
+          qEl.textContent = `Month ${state.month} To-Do: ${tasks.join(' • ')}`;
+        } else {
+          qEl.textContent = `All set! Save/Invest extra cash, then press "Next Month".`;
+        }
+      }
+
+      /* ---- Building Modal: HOME (Essentials & Bills) ---- */
+      function openHomeModal() {
+        const base = CONFIG.baseEssentials;
+        const essNoIns = getEssentialsTotal(false);
+        const essWithIns = getEssentialsTotal(true);
+
+        const body = `
+          <div class="card">
+            <div class="card-row">
+              <h4>Monthly Essentials (Needs)</h4>
+              <span class="tag need">${state.billsPaidThisMonth ? 'PAID ✓' : 'DUE NOW'}</span>
+            </div>
+            <p>Pay essentials on time to protect your <strong>Credit Score</strong> and stay happy!</p>
+            <div class="card-row" style="font-size:0.86rem;">
+              <span>🏠 Rent</span><strong>${money(base.rent)}</strong>
+            </div>
+            <div class="card-row" style="font-size:0.86rem;">
+              <span>🥦 Groceries</span><strong>${money(state.groceriesCost)}</strong>
+            </div>
+            <div class="card-row" style="font-size:0.86rem;">
+              <span>💡 Utilities</span><strong>${money(base.utilities)}</strong>
+            </div>
+            <div class="card-row" style="font-size:0.86rem;border-top:1px dashed #d5e0eb;padding-top:8px;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;">
+                <input type="checkbox" id="chkInsure" ${state.insured ? 'checked' : ''} ${state.billsPaidThisMonth ? 'disabled' : ''}>
+                🛡️ Safety Insurance (${money(base.insurance)}/mo)
+              </label>
+              <span style="font-size:0.75rem;color:#5a6c7d;">Cuts emergency bills ~75%!</span>
+            </div>
+            <div class="card-row" style="font-size:1rem;background:#f4f7fb;padding:8px 10px;border-radius:10px;">
+              <strong>Total Due</strong>
+              <strong id="homeTotal">${money(state.insured ? essWithIns : essNoIns)}</strong>
+            </div>
+            <button class="btn btn-green" id="btnPayBills" ${state.billsPaidThisMonth ? 'disabled' : ''}>
+              ${state.billsPaidThisMonth ? '✅ Essentials Already Paid' : '💳 Pay Monthly Essentials'}
+            </button>
+          </div>
+          <div class="tip-box">
+            <strong>💡 50/30/20 Tip:</strong> Keeping essential needs around half of your income leaves breathing room to save and enjoy life!
+          </div>
+        `;
+        openModal('🏠 Cozy Home', 'Manage monthly needs & safety insurance', body,
+          `<span style="font-size:0.8rem;color:#5a6c7d;">Cash: <strong>${money(state.cash)}</strong></span>
+           <button class="btn btn-soft btn-sm" onclick="window._fqClose()">Done</button>`);
+
+        const chk = document.getElementById('chkInsure');
+        if (chk) {
+          chk.onchange = () => {
+            state.insured = chk.checked;
+            document.getElementById('homeTotal').textContent = money(getEssentialsTotal(state.insured));
+          };
+        }
+        const btn = document.getElementById('btnPayBills');
+        if (btn && !state.billsPaidThisMonth) {
+          btn.onclick = () => {
+            const total = getEssentialsTotal(state.insured);
+            state.billsPaidThisMonth = true;
+            state.totals.needs += total;
+            if (state.cash >= total) {
+              state.cash -= total;
+              state.creditScore = Math.min(850, state.creditScore + 8);
+              toast(`✅ Essentials paid (${money(total)})! Credit Score +8.`, 'good');
+              addFloatText(state.player.x, state.player.y - 40, `−${money(total)} Bills`, '#9be8d8');
+              SoundFX.good();
+            } else {
+              const short = total - state.cash;
+              state.cash = 0;
+              state.debt += short;
+              state.creditScore = Math.max(300, state.creditScore - 15);
+              toast(`⚠️ Short on cash! ${money(short)} went to Credit Card Debt.`, 'bad');
+              SoundFX.bad();
+            }
+            updateHUD();
+            openHomeModal();
+          };
+        }
+      }
+
+      /* ---- Building Modal: WORK GUILD ---- */
+      function openWorkModal() {
+        const job = getCurrentJob();
+        const nextJob = CONFIG.jobs.find(j => j.minLevel === state.jobLevel + 1);
+
+        const body = `
+          <div class="card">
+            <div class="card-row">
+              <h4>${job.title}</h4>
+              <span class="tag need">Pay: ${money(job.pay)} / mo</span>
+            </div>
+            <p>${job.desc} Your career level grows as you answer quizzes at the <strong>Quiz Academy</strong>.</p>
+            <div class="btn-group">
+              <button class="btn btn-gold" id="btnBonusShift" ${state.workedThisMonth ? 'disabled' : ''}>
+                🎮 Play Bonus Shift (Earn Extra!)
+              </button>
+              <button class="btn btn-primary" id="btnQuickWork" ${state.workedThisMonth ? 'disabled' : ''}>
+                ⚡ Quick Paycheck (${money(job.pay)})
+              </button>
+            </div>
+            ${state.workedThisMonth ? '<p style="color:#1b7f50;font-weight:700;">✅ You already worked this month! Return next month for your next shift.</p>' : ''}
+          </div>
+          ${nextJob ? `
+            <div class="tip-box">
+              <strong>🚀 Next Promotion:</strong> <strong>${nextJob.title}</strong> (${money(nextJob.pay)}/mo) unlocks at <strong>Career Level ${nextJob.minLevel}</strong>! Answer quizzes correctly to level up.
+            </div>` : `
+            <div class="tip-box good">
+              <strong>👑 Max Career Level Reached!</strong> You're earning top pay in Coinhaven Valley!
+            </div>`}
+        `;
+        openModal('💼 Work Guild', `Career Level ${state.jobLevel} • Earn income each month`, body,
+          `<span style="font-size:0.8rem;color:#5a6c7d;">Cash: <strong>${money(state.cash)}</strong></span>
+           <button class="btn btn-soft btn-sm" onclick="window._fqClose()">Done</button>`);
+
+        const bBonus = document.getElementById('btnBonusShift');
+        if (bBonus && !state.workedThisMonth) {
+          bBonus.onclick = () => MiniGame.start();
+        }
+        const bQuick = document.getElementById('btnQuickWork');
+        if (bQuick && !state.workedThisMonth) {
+          bQuick.onclick = () => {
+            state.cash += job.pay;
+            state.workedThisMonth = true;
+            state.happiness = Math.max(15, state.happiness - 3);
+            SoundFX.coin();
+            addFloatText(state.player.x, state.player.y - 45, `+${money(job.pay)}`, '#79f2a8');
+            toast(`💼 Paycheck deposited: +${money(job.pay)}!`, 'good');
+            updateHUD();
+            openWorkModal();
+          };
+        }
+      }
+
+      /* ---- Building Modal: BANK (Compound Savings & Debt) ---- */
+      function openBankModal() {
+        const efPct = Math.min(100, Math.round((state.savings / CONFIG.emergencyTarget) * 100));
+        const body = `
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-row">
+                <h4>🏦 High-Yield Savings</h4>
+                <span class="tag need">+${(CONFIG.savingsMonthlyRate * 100).toFixed(1)}%/mo</span>
+              </div>
+              <div style="font-size:1.5rem;font-weight:900;color:#1b6fa1;">${money(state.savings)}</div>
+              <p>Emergency Fund goal (${money(CONFIG.emergencyTarget)}): <strong>${efPct}%</strong></p>
+              <div class="meter"><div class="meter-fill" style="width:${efPct}%;background:#26a66a;"></div></div>
+              <div class="btn-group">
+                <button class="btn btn-green btn-sm" data-dep="100" ${state.cash < 100 ? 'disabled' : ''}>+$100</button>
+                <button class="btn btn-green btn-sm" data-dep="300" ${state.cash < 300 ? 'disabled' : ''}>+$300</button>
+                <button class="btn btn-green btn-sm" data-dep="all" ${state.cash < 1 ? 'disabled' : ''}>+All</button>
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-soft btn-sm" data-wdr="100" ${state.savings < 100 ? 'disabled' : ''}>−$100</button>
+                <button class="btn btn-soft btn-sm" data-wdr="all" ${state.savings < 1 ? 'disabled' : ''}>−All</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-row">
+                <h4>💳 Credit Card Debt</h4>
+                <span class="tag risk-high">${(CONFIG.debtMonthlyRate * 100).toFixed(0)}%/mo APR</span>
+              </div>
+              <div style="font-size:1.5rem;font-weight:900;color:${state.debt > 0 ? '#c93a28' : '#26a66a'};">${money(state.debt)}</div>
+              <p>${state.debt > 0 ? 'Debt charges high interest every month—pay it down first!' : 'Awesome! You have zero debt.'}</p>
+              <div class="btn-group">
+                <button class="btn btn-red btn-sm" data-pay="100" ${state.debt <= 0 || state.cash < 1 ? 'disabled' : ''}>Pay $100</button>
+                <button class="btn btn-red btn-sm" data-pay="all" ${state.debt <= 0 || state.cash < 1 ? 'disabled' : ''}>Pay Max</button>
+              </div>
+              <div style="font-size:0.75rem;color:#5a6c7d;margin-top:4px;">
+                Interest earned: <strong style="color:#1b7f50;">${money(state.totalInterestEarned)}</strong><br/>
+                Interest paid: <strong style="color:#b63d2d;">${money(state.totalInterestPaid)}</strong>
+              </div>
+            </div>
+          </div>
+          <div class="tip-box">
+            <strong>💡 Power of Compounding:</strong> Savings earns <strong>+1.5%/mo</strong> (accelerated game rate so you can watch growth live), while debt costs <strong>4%/mo</strong>. Paying off 4% debt beats earning 1.5% savings every single time!
+          </div>
+        `;
+        openModal('🏦 Coinhaven Bank', 'Grow compound savings & crush high-interest debt', body,
+          `<span style="font-size:0.8rem;color:#5a6c7d;">Cash: <strong>${money(state.cash)}</strong></span>
+           <button class="btn btn-soft btn-sm" onclick="window._fqClose()">Done</button>`, true);
+
+        elBody.querySelectorAll('[data-dep]').forEach(btn => {
+          btn.onclick = () => {
+            const amt = btn.dataset.dep === 'all' ? Math.floor(state.cash) : Number(btn.dataset.dep);
+            if (amt <= 0 || state.cash < amt) return;
+            state.cash -= amt;
+            state.savings += amt;
+            state.totals.saved += amt;
+            SoundFX.coin();
+            addFloatText(state.player.x, state.player.y - 40, `Saved ${money(amt)}`, '#7cd4ff');
+            checkBadges();
+            updateHUD();
+            openBankModal();
+          };
+        });
+        elBody.querySelectorAll('[data-wdr]').forEach(btn => {
+          btn.onclick = () => {
+            const amt = btn.dataset.wdr === 'all' ? Math.floor(state.savings) : Number(btn.dataset.wdr);
+            if (amt <= 0 || state.savings < amt) return;
+            state.savings -= amt;
+            state.cash += amt;
+            SoundFX.click();
+            updateHUD();
+            openBankModal();
+          };
+        });
+        elBody.querySelectorAll('[data-pay]').forEach(btn => {
+          btn.onclick = () => {
+            const target = btn.dataset.pay === 'all' ? state.debt : Number(btn.dataset.pay);
+            const amt = Math.min(target, state.debt, state.cash);
+            if (amt <= 0) return;
+            state.cash -= amt;
+            state.debt = Math.max(0, state.debt - amt);
+            state.creditScore = Math.min(850, state.creditScore + (state.debt === 0 ? 15 : 5));
+            SoundFX.good();
+            toast(`💳 Paid ${money(amt)} toward debt!`, 'good');
+            updateHUD();
+            openBankModal();
+          };
+        });
+      }
+
+      /* ---- Building Modal: MARKET PLAZA (Wants) ---- */
+      function openMarketModal() {
+        const cards = CONFIG.wants.map(item => {
+          const bought = state.wantsBoughtThisMonth.includes(item.id);
+          return `
+            <div class="card">
+              <div class="card-row">
+                <h4>${item.icon} ${item.name}</h4>
+                <span class="tag want">Want • +${item.happy}% 😊</span>
+              </div>
+              <p>${item.desc}</p>
+              <div class="card-row">
+                <strong style="font-size:1rem;">${money(item.cost)}</strong>
+                <button class="btn ${bought ? 'btn-soft' : 'btn-gold'} btn-sm" data-buy="${item.id}" ${bought ? 'disabled' : ''}>
+                  ${bought ? 'Bought ✓' : 'Buy with Cash'}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const body = `
+          <div class="grid-2">${cards}</div>
+          <div class="tip-box warn">
+            <strong>⚖️ Balance & Opportunity Cost:</strong> Enjoying life matters! Just remember every dollar spent on a want can't compound in your savings or investments.
+          </div>
+        `;
+        openModal('🛍️ Market Plaza', `Fun treats & lifestyle wants • Happiness: ${Math.round(state.happiness)}%`, body,
+          `<span style="font-size:0.8rem;color:#5a6c7d;">Cash: <strong>${money(state.cash)}</strong></span>
+           <button class="btn btn-soft btn-sm" onclick="window._fqClose()">Done</button>`, true);
+
+        elBody.querySelectorAll('[data-buy]').forEach(btn => {
+          btn.onclick = () => {
+            const item = CONFIG.wants.find(w => w.id === btn.dataset.buy);
+            if (!item) return;
+            if (state.cash < item.cost) {
+              toast(`Not enough cash! Avoid putting wants on credit card debt.`, 'bad');
+              SoundFX.bad();
+              return;
+            }
+            state.cash -= item.cost;
+            state.happiness = Math.min(100, state.happiness + item.happy);
+            state.totals.wants += item.cost;
+            state.wantsBoughtThisMonth.push(item.id);
+            SoundFX.coin();
+            addFloatText(state.player.x, state.player.y - 40, `+${item.happy}% 😊`, '#ffd766');
+            toast(`${item.icon} Enjoy your ${item.name}!`, 'good');
+            updateHUD();
+            openMarketModal();
+          };
+        });
+      }
+
+      /* ---- Building Modal: GROWTH EXCHANGE (Investing) ---- */
+      function drawSparkline(canvasEl, data, color) {
+        const c = canvasEl.getContext('2d');
+        const w = canvasEl.width;
+        const h = canvasEl.height;
+        c.clearRect(0, 0, w, h);
+        const min = Math.min(...data) * 0.94;
+        const max = Math.max(...data) * 1.06;
+        const range = Math.max(1, max - min);
+
+        // Baseline
+        c.strokeStyle = '#d3dfec';
+        c.lineWidth = 1;
+        c.beginPath();
+        const baseY = h - ((data[0] - min) / range) * (h - 12) - 6;
+        c.moveTo(0, baseY);
+        c.lineTo(w, baseY);
+        c.stroke();
+
+        // Line
+        c.strokeStyle = color;
+        c.lineWidth = 2.5;
+        c.lineJoin = 'round';
+        c.beginPath();
+        data.forEach((v, i) => {
+          const px = data.length === 1 ? w / 2 : (i / (data.length - 1)) * (w - 12) + 6;
+          const py = h - ((v - min) / range) * (h - 12) - 6;
+          if (i === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        });
+        c.stroke();
+      }
+
+      function openExchangeModal() {
+        const cards = CONFIG.assets.map(a => {
+          const pos = state.assets[a.id];
+          const val = pos.shares * pos.price;
+          const prev = pos.history.length > 1 ? pos.history[pos.history.length - 2] : pos.price;
+          const chg = ((pos.price - prev) / prev) * 100;
+          const chgStr = pos.history.length > 1
+            ? `${chg >= 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(1)}%`
+            : 'New';
+          const chgCol = chg >= 0 ? '#1b7f50' : '#c93a28';
+
+          return `
+            <div class="card">
+              <div class="card-row">
+                <h4>${a.icon} ${a.name}</h4>
+                <span class="tag ${a.riskClass}">${a.risk} Risk</span>
+              </div>
+              <div class="card-row">
+                <strong style="font-size:1.15rem;">${money(pos.price)}</strong>
+                <span style="font-size:0.8rem;font-weight:800;color:${chgCol};">${chgStr}</span>
+              </div>
+              <canvas class="sparkline" id="spark_${a.id}" width="240" height="56"></canvas>
+              <p>${a.desc}</p>
+              <div class="card-row" style="font-size:0.82rem;background:#f4f7fb;padding:6px 8px;border-radius:8px;">
+                <span>You own: <strong>${pos.shares.toFixed(2)} sh</strong></span>
+                <strong>${money(val)}</strong>
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-primary btn-sm" data-inv-buy="${a.id}:100" ${state.cash < 100 ? 'disabled' : ''}>Buy $100</button>
+                <button class="btn btn-primary btn-sm" data-inv-buy="${a.id}:250" ${state.cash < 250 ? 'disabled' : ''}>Buy $250</button>
+                <button class="btn btn-soft btn-sm" data-inv-sell="${a.id}" ${pos.shares <= 0.001 ? 'disabled' : ''}>Sell All</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const body = `
+          <div class="grid-3">${cards}</div>
+          <div class="tip-box">
+            <strong>💡 Diversification Rule:</strong> Try owning a mix of Bonds, Index Funds, and Tech! That way a bad month in one asset doesn't sink your whole portfolio.
+          </div>
+        `;
+        openModal('📈 Growth Exchange', `Total Portfolio: ${money(getInvestmentsValue())} • Prices update every month`, body,
+          `<span style="font-size:0.8rem;color:#5a6c7d;">Cash: <strong>${money(state.cash)}</strong></span>
+           <button class="btn btn-soft btn-sm" onclick="window._fqClose()">Done</button>`, true);
+
+        // Draw sparklines
+        CONFIG.assets.forEach(a => {
+          const el = document.getElementById('spark_' + a.id);
+          if (el) drawSparkline(el, state.assets[a.id].history, a.color);
+        });
+
+        elBody.querySelectorAll('[data-inv-buy]').forEach(btn => {
+          btn.onclick = () => {
+            const [id, amtStr] = btn.dataset.invBuy.split(':');
+            const amt = Number(amtStr);
+            if (state.cash < amt) return;
+            const pos = state.assets[id];
+            state.cash -= amt;
+            state.totals.saved += amt;
+            pos.shares += amt / pos.price;
+            pos.costBasis += amt;
+            SoundFX.coin();
+            addFloatText(state.player.x, state.player.y - 40, `Invested ${money(amt)}`, '#c7a9ff');
+            checkBadges();
+            updateHUD();
+            openExchangeModal();
+          };
+        });
+        elBody.querySelectorAll('[data-inv-sell]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.invSell;
+            const pos = state.assets[id];
+            const val = pos.shares * pos.price;
+            if (val <= 0) return;
+            state.cash += val;
+            pos.shares = 0;
+            pos.costBasis = 0;
+            SoundFX.coin();
+            toast(`Sold position for ${money(val)}!`, 'good');
+            updateHUD();
+            openExchangeModal();
+          };
+        });
+      }
+
+      /* ---- Building Modal: QUIZ ACADEMY ---- */
+      function openAcademyModal() {
+        if (state.quizDoneThisMonth) {
+          const body = `
+            <div class="card" style="text-align:center;">
+              <div style="font-size:2.4rem;">🎓</div>
+              <h4>Monthly Lesson Complete!</h4>
+              <p>You've answered <strong>${state.quizzesCorrect}</strong> quizzes correctly and reached <strong>Career Level ${state.jobLevel}</strong>.</p>
+              <p>Come back next month for a new question and another $150 Scholarship!</p>
+            </div>
+          `;
+          openModal('🎓 Quiz Academy', 'Level up your financial literacy', body,
+            `<button class="btn btn-soft btn-sm" onclick="window._fqClose()">Done</button>`);
+          return;
+        }
+
+        // Pick an unasked question
+        let pool = QUESTIONS.map((q, idx) => idx).filter(i => !state.quizzesAsked.includes(i));
+        if (pool.length === 0) {
+          state.quizzesAsked = [];
+          pool = QUESTIONS.map((_, i) => i);
+        }
+        const qIdx = pool[Math.floor(Math.random() * pool.length)];
+        const q = QUESTIONS[qIdx];
+
+        const optsHtml = q.opts.map((o, idx) =>
+          `<button class="quiz-option" data-ans="${idx}">${String.fromCharCode(65 + idx)}. ${o}</button>`
+        ).join('');
+
+        const body = `
+          <div class="card">
+            <div class="card-row">
+              <span class="tag want">Monthly Quiz Challenge</span>
+              <span style="font-size:0.78rem;font-weight:700;color:#1b7f50;">Reward: +$150 Scholarship</span>
+            </div>
+            <h4 style="font-size:1.05rem;line-height:1.4;">${q.q}</h4>
+            <div style="display:flex;flex-direction:column;gap:8px;" id="quizOpts">${optsHtml}</div>
+            <div id="quizFeedback"></div>
+          </div>
+        `;
+        openModal('🎓 Quiz Academy', 'Learn smart money habits & unlock promotions', body,
+          `<button class="btn btn-soft btn-sm" onclick="window._fqClose()">Close</button>`);
+
+        elBody.querySelectorAll('.quiz-option').forEach(btn => {
+          btn.onclick = () => {
+            const pick = Number(btn.dataset.ans);
+            state.quizzesAsked.push(qIdx);
+            state.quizDoneThisMonth = true;
+            elBody.querySelectorAll('.quiz-option').forEach(b => b.disabled = true);
+
+            const fb = document.getElementById('quizFeedback');
+            if (pick === q.ans) {
+              btn.classList.add('correct');
+              state.quizzesCorrect++;
+              state.cash += 150;
+              // Promotion every 2 correct answers (up to level 4)
+              const newLevel = Math.min(4, 1 + Math.floor(state.quizzesCorrect / 2));
+              let promoMsg = '';
+              if (newLevel > state.jobLevel) {
+                state.jobLevel = newLevel;
+                promoMsg = ` 🚀 Promoted to <strong>${getCurrentJob().title}</strong>!`;
+              }
+              fb.innerHTML = `<div class="tip-box good"><strong>🎉 Spot on! +$150 Scholarship!</strong>${promoMsg}<br/>${q.exp}</div>`;
+              SoundFX.good();
+              spawnConfetti(state.player.x, state.player.y - 30, 24);
+              addFloatText(state.player.x, state.player.y - 45, '+$150 Quiz!', '#79f2a8');
+              checkBadges();
+            } else {
+              btn.classList.add('wrong');
+              elBody.querySelector(`[data-ans="${q.ans}"]`).classList.add('correct');
+              state.cash += 40; // participation bonus so players stay encouraged
+              fb.innerHTML = `<div class="tip-box warn"><strong>📚 Good try! (+$40 Study Bonus)</strong><br/>${q.exp}</div>`;
+              SoundFX.bad();
+            }
+            updateHUD();
+          };
+        });
+      }
+
+      /* ---- BUDGET & BADGES MODAL ---- */
+      function openBudgetModal() {
+        const totalOut = Math.max(1, state.totals.needs + state.totals.wants + state.totals.saved);
+        const pNeed = Math.round((state.totals.needs / totalOut) * 100);
+        const pWant = Math.round((state.totals.wants / totalOut) * 100);
+        const pSave = Math.max(0, 100 - pNeed - pWant);
+
+        const badgesHtml = BADGE_DEFS.map(b => {
+          const got = !!state.badges[b.id];
+          return `<div class="badge-chip ${got ? '' : 'locked'}" title="${b.desc}">${b.icon} ${b.name}</div>`;
+        }).join('');
+
+        const body = `
+          <div class="grid-3">
+            <div class="kpi-box"><div class="k-label">Net Worth</div><div class="k-val" style="color:#1b6fa1;">${money(getNetWorth())}</div></div>
+            <div class="kpi-box"><div class="k-label">Credit Score</div><div class="k-val" style="color:#26a66a;">${Math.round(state.creditScore)}</div></div>
+            <div class="kpi-box"><div class="k-label">Quizzes Won</div><div class="k-val" style="color:#7b61d1;">${state.quizzesCorrect}</div></div>
+          </div>
+          <div class="card">
+            <h4>Your Allocation vs. 50 / 30 / 20 Rule</h4>
+            <div style="display:flex;height:18px;border-radius:999px;overflow:hidden;border:1px solid #cbd5e1;">
+              <div style="width:${pNeed}%;background:#26a66a;" title="Needs ${pNeed}%"></div>
+              <div style="width:${pWant}%;background:#7b61d1;" title="Wants ${pWant}%"></div>
+              <div style="width:${pSave}%;background:#3498c8;" title="Save/Invest ${pSave}%"></div>
+            </div>
+            <div class="card-row" style="font-size:0.8rem;">
+              <span>🟢 Needs: <strong>${pNeed}%</strong> (target 50%)</span>
+              <span>🟣 Wants: <strong>${pWant}%</strong> (target 30%)</span>
+              <span>🔵 Save/Invest: <strong>${pSave}%</strong> (target 20%)</span>
+            </div>
+          </div>
+          <div class="card">
+            <h4>🏅 Achievement Badges</h4>
+            <div class="badge-list">${badgesHtml}</div>
+          </div>
+        `;
+        openModal('📊 Financial Dashboard', `Month ${state.month} of ${MAX_MONTHS} • Live progress snapshot`, body,
+          `<button class="btn btn-soft btn-sm" onclick="window._fqClose()">Close</button>`, true);
+      }
+
+      /* ---- HELP / HOW TO PLAY MODAL ---- */
+      function openHelpModal() {
+        const body = `
+          <div class="card">
+            <h4>🎮 Controls</h4>
+            <p>Walk around Coinhaven Valley with <strong>WASD / Arrow Keys</strong>, <strong>click/tap</strong> anywhere on the map, or tap a building button in the bottom dock! Press <strong>Enter / Space</strong> when near a door, and <strong>Esc</strong> to close panels.</p>
+          </div>
+          <div class="card">
+            <h4>📅 Monthly Loop (12 Months to Victory)</h4>
+            <p>1. <strong>💼 Work Guild</strong> — Earn your paycheck (or play the Bonus Coin Shift!).<br/>
+               2. <strong>🏠 Cozy Home</strong> — Pay essentials on time & toggle Safety Insurance.<br/>
+               3. <strong>🎓 Quiz Academy</strong> — Answer a quick quiz for a $150 Scholarship & career promotions.<br/>
+               4. <strong>🏦 Bank & 📈 Invest</strong> — Earn compound savings interest, kill high-APR debt, and diversify!<br/>
+               5. <strong>⏭️ Next Month</strong> — Watch interest, investments, and random life events unfold!</p>
+          </div>
+        `;
+        openModal('❓ How to Play', 'Tips for mastering Financial Quest', body,
+          `<button class="btn btn-gold btn-sm" onclick="window._fqClose()">Got it!</button>`);
+      }
+
+      /* ---- END OF MONTH SIMULATION ---- */
+      function advanceMonth() {
+        if (state.finished) {
+          openSummaryModal();
+          return;
+        }
+
+        // Auto-handle unpaid bills if player skips Home
+        const reportLines = [];
+        if (!state.billsPaidThisMonth) {
+          const total = getEssentialsTotal(state.insured);
+          state.billsPaidThisMonth = true;
+          state.totals.needs += total;
+          if (state.cash >= total) {
+            state.cash -= total;
+            reportLines.push(`🏠 Auto-paid essential bills: −${money(total)}.`);
+          } else {
+            const short = total - state.cash;
+            state.cash = 0;
+            state.debt += short;
+            state.creditScore = Math.max(300, state.creditScore - 18);
+            reportLines.push(`⚠️ Missed bills! ${money(short)} added to Credit Card Debt (Credit Score −18).`);
+          }
+        }
+
+        // 1. Compound Savings Interest
+        const intEarned = state.savings * CONFIG.savingsMonthlyRate;
+        if (intEarned >= 0.5) {
+          state.savings += intEarned;
+          state.totalInterestEarned += intEarned;
+          reportLines.push(`🏦 Savings compounded: <strong>+${money(intEarned)}</strong> interest!`);
+        }
+
+        // 2. Debt Interest
+        if (state.debt > 0) {
+          const intPaid = state.debt * CONFIG.debtMonthlyRate;
+          state.debt += intPaid;
+          state.totalInterestPaid += intPaid;
+          state.creditScore = Math.max(300, state.creditScore - 6);
+          reportLines.push(`💳 Credit card interest charged: <strong>+${money(intPaid)}</strong> added to debt.`);
+        } else {
+          state.creditScore = Math.min(850, state.creditScore + 4);
+        }
+
+        // 3. Random Monthly Event
+        const ev = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+        let eventHtml = '';
+        if (ev.kind === 'emergency') {
+          const due = state.insured ? ev.insuredCost : ev.cost;
+          let paidFrom = '';
+          if (state.savings >= due) {
+            state.savings -= due;
+            paidFrom = 'covered smoothly by your Emergency Savings!';
+          } else if (state.cash >= due) {
+            state.cash -= due;
+            paidFrom = 'paid from your cash.';
+          } else {
+            const rem = due - state.cash;
+            state.cash = 0;
+            state.debt += rem;
+            state.happiness = Math.max(10, state.happiness - 10);
+            paidFrom = `put ${money(rem)} on Credit Card Debt!`;
+          }
+          eventHtml = `<div class="tip-box warn"><strong>${ev.icon} ${ev.title}</strong><br/>${ev.text} ${state.insured ? `With insurance, you only paid <strong>${money(due)}</strong> instead of ${money(ev.cost)}!` : `Cost: <strong>${money(due)}</strong>.`} (${paidFrom})<br/><em>${ev.tip}</em></div>`;
+        } else if (ev.kind === 'gain') {
+          state.cash += ev.amount;
+          state.happiness = Math.min(100, state.happiness + 4);
+          eventHtml = `<div class="tip-box good"><strong>${ev.icon} ${ev.title}</strong><br/>${ev.text} You received <strong>+${money(ev.amount)}</strong>!<br/><em>${ev.tip}</em></div>`;
+        } else if (ev.kind === 'inflation') {
+          state.groceriesCost += ev.delta;
+          eventHtml = `<div class="tip-box warn"><strong>${ev.icon} ${ev.title}</strong><br/>${ev.text} Monthly groceries are now ${money(state.groceriesCost)}.<br/><em>${ev.tip}</em></div>`;
+        } else if (ev.kind === 'market') {
+          state.marketBiasNext = ev.bias;
+          eventHtml = `<div class="tip-box"><strong>${ev.icon} ${ev.title}</strong><br/>${ev.text}<br/><em>${ev.tip}</em></div>`;
+        } else if (ev.kind === 'dividend') {
+          const div = Math.round(getInvestmentsValue() * 0.025);
+          state.cash += div;
+          eventHtml = `<div class="tip-box good"><strong>${ev.icon} ${ev.title}</strong><br/>${div > 0 ? `Your portfolio earned <strong>+${money(div)}</strong> in passive dividends!` : 'Invest in assets to start earning passive dividends!'}<br/><em>${ev.tip}</em></div>`;
+        }
+
+        // 4. Update Investment Prices
+        const invDeltas = [];
+        for (const a of CONFIG.assets) {
+          const pos = state.assets[a.id];
+          const rand = (Math.random() * 2 - 1);
+          const pct = a.mean + state.marketBiasNext + rand * a.vol;
+          const oldP = pos.price;
+          pos.price = Math.max(35, Math.round(oldP * (1 + pct) * 100) / 100);
+          pos.history.push(pos.price);
+          if (pos.shares > 0.001) {
+            const actualPct = ((pos.price - oldP) / oldP) * 100;
+            invDeltas.push(`${a.icon} ${a.name}: <strong style="color:${actualPct >= 0 ? '#1b7f50' : '#c93a28'}">${actualPct >= 0 ? '+' : ''}${actualPct.toFixed(1)}%</strong>`);
+          }
+        }
+        state.marketBiasNext = 0;
+
+        // Slight monthly happiness drift if untouched
+        state.happiness = Math.max(15, state.happiness - 2);
+
+        // Save history for this completed month
+        recordMonthlyHistory();
+        checkBadges();
+
+        // Advance month or finish
+        const finishedMonth = state.month;
+        if (state.month >= MAX_MONTHS) {
+          state.finished = true;
+          checkBadges();
+          updateHUD();
+          SoundFX.win();
+          spawnConfetti(state.player.x, state.player.y - 30, 50);
+          openSummaryModal();
+          return;
+        }
+
+        state.month++;
+        state.workedThisMonth = false;
+        state.billsPaidThisMonth = false;
+        state.quizDoneThisMonth = false;
+        state.wantsBoughtThisMonth = [];
+
+        SoundFX.month();
+        updateHUD();
+
+        const body = `
+          ${eventHtml}
+          <div class="card">
+            <h4>Month ${finishedMonth} Summary</h4>
+            ${reportLines.map(l => `<p style="color:#22303f;">${l}</p>`).join('') || '<p>Quiet month—no extra charges!</p>'}
+            ${invDeltas.length ? `<div style="border-top:1px dashed #d5e0eb;padding-top:6px;font-size:0.82rem;">${invDeltas.join(' • ')}</div>` : ''}
+          </div>
+          <div class="grid-3">
+            <div class="kpi-box"><div class="k-label">Net Worth</div><div class="k-val" style="color:#1b6fa1;">${money(getNetWorth())}</div></div>
+            <div class="kpi-box"><div class="k-label">Savings</div><div class="k-val" style="color:#26a66a;">${money(state.savings)}</div></div>
+            <div class="kpi-box"><div class="k-label">Debt</div><div class="k-val" style="color:${state.debt > 0 ? '#c93a28' : '#26a66a'};">${money(state.debt)}</div></div>
+          </div>
+        `;
+        openModal(`📅 Welcome to Month ${state.month}!`, `${MAX_MONTHS - state.month + 1} months remaining in your Financial Quest`, body,
+          `<button class="btn btn-gold" onclick="window._fqClose()">Start Month ${state.month} ▶</button>`);
+      }
+
+      /* ---- YEAR-END SUMMARY SCREEN ---- */
+      function computeRank() {
+        const nw = getNetWorth();
+        let score = 0;
+        if (nw >= 4200) score += 45;
+        else if (nw >= 3000) score += 35;
+        else if (nw >= 1800) score += 24;
+        else if (nw >= 800) score += 14;
+        if (state.debt <= 0) score += 20;
+        if (state.savings >= CONFIG.emergencyTarget) score += 15;
+        if (state.happiness >= 70) score += 10;
+        if (state.quizzesCorrect >= 4) score += 10;
+
+        if (score >= 85) return { letter: 'S', label: 'Master of Financial Freedom!' };
+        if (score >= 68) return { letter: 'A', label: 'Smart Wealth Builder!' };
+        if (score >= 48) return { letter: 'B', label: 'Rising Money Strategist!' };
+        return { letter: 'C', label: 'Great Learning Journey!' };
+      }
+
+      function saveBestScore(nw, rank) {
+        try {
+          const prev = JSON.parse(localStorage.getItem('fq_best') || 'null');
+          if (!prev || nw > prev.nw) {
+            localStorage.setItem('fq_best', JSON.stringify({ nw, rank }));
+          }
+        } catch (e) {}
+      }
+
+      function loadBestScore() {
+        try {
+          return JSON.parse(localStorage.getItem('fq_best') || 'null');
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function drawSummaryChart(canvasEl) {
+        const c = canvasEl.getContext('2d');
+        const w = canvasEl.width;
+        const h = canvasEl.height;
+        c.clearRect(0, 0, w, h);
+
+        const hist = state.history;
+        const vals = hist.flatMap(p => [p.netWorth, p.debt]);
+        const minV = Math.min(0, ...vals);
+        const maxV = Math.max(1000, ...vals) * 1.1;
+        const padL = 52, padR = 16, padT = 18, padB = 26;
+        const pw = w - padL - padR;
+        const ph = h - padT - padB;
+
+        const mapX = i => padL + (i / Math.max(1, hist.length - 1)) * pw;
+        const mapY = v => padT + ph - ((v - minV) / (maxV - minV)) * ph;
+
+        // Gridlines
+        c.strokeStyle = '#dce5ef';
+        c.lineWidth = 1;
+        c.font = '700 10px "Trebuchet MS", sans-serif';
+        c.fillStyle = '#5a6c7d';
+        c.textAlign = 'right';
+        for (let g = 0; g <= 4; g++) {
+          const v = minV + ((maxV - minV) * g) / 4;
+          const y = mapY(v);
+          c.beginPath();
+          c.moveTo(padL, y);
+          c.lineTo(w - padR, y);
+          c.stroke();
+          c.fillText(money(v), padL - 6, y + 3);
+        }
+
+        // Net worth line
+        c.strokeStyle = '#26a66a';
+        c.lineWidth = 3.2;
+        c.lineJoin = 'round';
+        c.beginPath();
+        hist.forEach((p, i) => {
+          const x = mapX(i), y = mapY(p.netWorth);
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        });
+        c.stroke();
+
+        // Debt line
+        c.strokeStyle = '#e05a47';
+        c.lineWidth = 2.4;
+        c.setLineDash([5, 4]);
+        c.beginPath();
+        hist.forEach((p, i) => {
+          const x = mapX(i), y = mapY(p.debt);
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        });
+        c.stroke();
+        c.setLineDash([]);
+
+        // Labels
+        c.textAlign = 'center';
+        c.fillStyle = '#5a6c7d';
+        hist.forEach((p, i) => {
+          if (i === 0 || i === hist.length - 1 || i % 3 === 0) {
+            c.fillText(`M${p.month}`, mapX(i), h - 8);
+          }
+        });
+      }
+
+      function openSummaryModal() {
+        const nw = getNetWorth();
+        const rank = computeRank();
+        saveBestScore(nw, rank.letter);
+
+        const badgesHtml = BADGE_DEFS.map(b => {
+          const got = !!state.badges[b.id];
+          return `<div class="badge-chip ${got ? '' : 'locked'}">${b.icon} ${b.name}</div>`;
+        }).join('');
+
+        const body = `
+          <div style="display:flex;align-items:center;gap:14px;background:#fff;padding:12px 14px;border-radius:14px;border:1.5px solid #e1e8f0;">
+            <div class="rank-circle">${rank.letter}</div>
+            <div>
+              <h3 style="margin:0;font-size:1.25rem;color:#1c3147;">${rank.label}</h3>
+              <p style="margin:3px 0 0;font-size:0.86rem;color:#5a6c7d;">
+                Final Net Worth: <strong style="color:#1b7f50;">${money(nw)}</strong> • Credit Score: <strong>${Math.round(state.creditScore)}</strong> • Happiness: <strong>${Math.round(state.happiness)}%</strong>
+              </p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-row">
+              <h4>12-Month Net Worth vs. Debt Growth</h4>
+              <span style="font-size:0.74rem;font-weight:700;">
+                <span style="color:#26a66a;">● Net Worth</span> &nbsp; <span style="color:#e05a47;">-- Debt</span>
+              </span>
+            </div>
+            <canvas id="summaryChart" width="640" height="190"></canvas>
+          </div>
+          <div class="grid-3">
+            <div class="kpi-box"><div class="k-label">Interest Earned</div><div class="k-val" style="color:#26a66a;">${money(state.totalInterestEarned)}</div></div>
+            <div class="kpi-box"><div class="k-label">Interest Paid</div><div class="k-val" style="color:#e05a47;">${money(state.totalInterestPaid)}</div></div>
+            <div class="kpi-box"><div class="k-label">Quizzes Won</div><div class="k-val" style="color:#7b61d1;">${state.quizzesCorrect}</div></div>
+          </div>
+          <div class="card">
+            <h4>🏅 Badges Earned</h4>
+            <div class="badge-list">${badgesHtml}</div>
+          </div>
+        `;
+        openModal('👑 Financial Quest Complete!', 'Your 12-Month Personal Finance Report Card', body,
+          `<button class="btn btn-soft" onclick="window._fqClose()">Explore Town</button>
+           <button class="btn btn-gold" id="btnReplay">🔄 Play New Year</button>`, true);
+
+        drawSummaryChart(document.getElementById('summaryChart'));
+        document.getElementById('btnReplay').onclick = () => {
+          state = createFreshState();
+          state.started = true;
+          closeModal();
+          updateHUD();
+          toast('✨ New 12-Month Quest started! Good luck!', 'good');
+        };
+      }
+
+      window._fqClose = closeModal;
+
+      function openBuilding(id) {
+        SoundFX.click();
+        if (id === 'home') openHomeModal();
+        else if (id === 'work') openWorkModal();
+        else if (id === 'bank') openBankModal();
+        else if (id === 'market') openMarketModal();
+        else if (id === 'exchange') openExchangeModal();
+        else if (id === 'academy') openAcademyModal();
+      }
+
+      /* ======================================================================
+       * 8. ENGINE: MOVEMENT, COLLISION, INPUT & LOOP
+       * ====================================================================== */
+      const keys = {};
+      let dustTimer = 0;
+
+      function walkToBuilding(id) {
+        if (MiniGame.active) return;
+        const b = BUILDINGS.find(x => x.id === id);
+        if (!b) return;
+        state.player.targetX = b.doorX;
+        state.player.targetY = b.doorY;
+        state.player.targetBldg = b.id;
+        SoundFX.click();
+      }
+
+      function updateSimulation(dt, time) {
+        // Ambient motion
+        for (const bf of butterflies) {
+          bf.ang += (Math.random() - 0.5) * 2.2 * dt;
+          bf.x += Math.cos(bf.ang) * bf.speed * dt;
+          bf.y += Math.sin(bf.ang) * bf.speed * dt;
+          if (bf.x < 40 || bf.x > WORLD_W - 40) bf.ang = Math.PI - bf.ang;
+          if (bf.y < 50 || bf.y > WORLD_H - 50) bf.ang = -bf.ang;
+        }
+        for (const cl of clouds) {
+          cl.x += cl.speed * dt;
+          if (cl.x - cl.r * 2 > WORLD_W) cl.x = -cl.r * 2;
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 30 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.type === 'confetti') p.vy += 240 * dt;
+          p.rot += p.vrot * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        if (MiniGame.active) {
+          MiniGame.update(dt, keys);
+          return;
+        }
+
+        if (!state.started || state.activeModal) return;
+
+        // Player Movement
+        const p = state.player;
+        const speed = 250;
+        let ix = 0, iy = 0;
+        if (keys['ArrowLeft'] || keys['KeyA']) ix -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) ix += 1;
+        if (keys['ArrowUp'] || keys['KeyW']) iy -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) iy += 1;
+
+        if (ix !== 0 || iy !== 0) {
+          p.targetX = null;
+          p.targetY = null;
+          p.targetBldg = null;
+          const len = Math.hypot(ix, iy);
+          p.vx = (ix / len) * speed;
+          p.vy = (iy / len) * speed;
+          p.moving = true;
+        } else if (p.targetX !== null) {
+          const dx = p.targetX - p.x;
+          const dy = p.targetY - p.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 10) {
+            p.vx = 0;
+            p.vy = 0;
+            p.moving = false;
+            const arriveBldg = p.targetBldg;
+            p.targetX = null;
+            p.targetY = null;
+            p.targetBldg = null;
+            if (arriveBldg) openBuilding(arriveBldg);
+          } else {
+            p.vx = (dx / dist) * (speed * 1.18);
+            p.vy = (dy / dist) * (speed * 1.18);
+            p.moving = true;
+          }
+        } else {
+          p.vx = 0;
+          p.vy = 0;
+          p.moving = false;
+        }
+
+        if (p.moving) {
+          p.x = Math.max(40, Math.min(WORLD_W - 40, p.x + p.vx * dt));
+          p.y = Math.max(60, Math.min(WORLD_H - 36, p.y + p.vy * dt));
+          if (Math.abs(p.vx) > 2) p.dir = p.vx > 0 ? 1 : -1;
+          p.walkPhase += dt * 13;
+          dustTimer -= dt;
+          if (dustTimer <= 0) {
+            dustTimer = 0.14;
+            spawnDust(p.x, p.y + 4);
+          }
+        } else {
+          p.walkPhase = 0;
+        }
+
+        // Check nearest building door
+        let closest = null;
+        let bestD = 72;
+        for (const b of BUILDINGS) {
+          const d = Math.hypot(p.x - b.doorX, p.y - b.doorY);
+          if (d < bestD) {
+            bestD = d;
+            closest = b.id;
+          }
+        }
+        state.nearBldg = closest;
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const time = now / 1000;
+
+        updateSimulation(dt, time);
+        drawWorld(time);
+        requestAnimationFrame(loop);
+      }
+
+      /* ======================================================================
+       * 9. EVENT BINDINGS
+       * ====================================================================== */
+      window.addEventListener('resize', resizeCanvas);
+
+      window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.code === 'Escape' && state.activeModal) {
+          closeModal();
+        } else if ((e.code === 'Enter' || e.code === 'Space') && !state.activeModal && state.started && !MiniGame.active && state.nearBldg) {
+          openBuilding(state.nearBldg);
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        keys[e.code] = false;
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        const pt = screenToWorld(e.clientX, e.clientY);
+        if (MiniGame.active) {
+          MiniGame.pointerX = pt.x;
+          return;
+        }
+        let hover = null;
+        for (const b of BUILDINGS) {
+          if (Math.abs(pt.x - b.x) <= b.w / 2 + 8 && Math.abs(pt.y - b.y) <= b.h / 2 + 22) {
+            hover = b.id;
+            break;
+          }
+        }
+        state.hoverBldg = hover;
+        canvas.style.cursor = hover ? 'pointer' : 'default';
+      });
+
+      canvas.addEventListener('pointerdown', e => {
+        if (!state.started || state.activeModal) return;
+        const pt = screenToWorld(e.clientX, e.clientY);
+        if (MiniGame.active) {
+          MiniGame.pointerX = pt.x;
+          return;
+        }
+        // Check building click
+        for (const b of BUILDINGS) {
+          if (Math.abs(pt.x - b.x) <= b.w / 2 + 12 && Math.abs(pt.y - b.y) <= b.h / 2 + 26) {
+            walkToBuilding(b.id);
+            return;
+          }
+        }
+        // Free walk to clicked spot
+        state.player.targetX = Math.max(40, Math.min(WORLD_W - 40, pt.x));
+        state.player.targetY = Math.max(60, Math.min(WORLD_H - 36, pt.y));
+        state.player.targetBldg = null;
+        SoundFX.click();
+      });
+
+      document.querySelectorAll('.dock-btn[data-bldg]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!state.started || MiniGame.active) return;
+          const id = btn.dataset.bldg;
+          walkToBuilding(id);
+          // Also open quickly if player prefers instant access on mobile
+          if (window.innerWidth <= 720) {
+            setTimeout(() => {
+              if (!state.activeModal) openBuilding(id);
+            }, 220);
+          }
+        });
+      });
+
+      document.getElementById('btnNextMonth').addEventListener('click', () => {
+        if (!state.started || MiniGame.active) return;
+        advanceMonth();
+      });
+      document.getElementById('btnBudget').addEventListener('click', () => {
+        if (!MiniGame.active) openBudgetModal();
+      });
+      document.getElementById('btnHelp').addEventListener('click', () => {
+        if (!MiniGame.active) openHelpModal();
+      });
+      document.getElementById('btnMute').addEventListener('click', e => {
+        SoundFX.muted = !SoundFX.muted;
+        e.currentTarget.textContent = SoundFX.muted ? '🔇' : '🔊';
+      });
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      elOverlay.addEventListener('click', e => {
+        if (e.target === elOverlay) closeModal();
+      });
+
+      document.getElementById('btnStartGame').addEventListener('click', () => {
+        state.started = true;
+        document.getElementById('titleScreen').classList.add('hidden');
+        SoundFX.ensure();
+        SoundFX.month();
+        toast('Welcome to Coinhaven Valley! Start at Work, Home, or Quiz Academy!', 'good');
+        updateHUD();
+      });
+
+      /* ======================================================================
+       * 10. BOOTSTRAP
+       * ====================================================================== */
+      state = createFreshState();
+      initAmbient();
+      resizeCanvas();
+      updateHUD();
+
+      const best = loadBestScore();
+      if (best) {
+        document.getElementById('titleBest').innerHTML =
+          `Best Run: <strong>${money(best.nw)} Net Worth (Rank ${best.rank})</strong> • Move with <strong>WASD / Arrows</strong> or <strong>click/tap</strong>.`;
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
