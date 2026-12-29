@@ -1051,8 +1051,9 @@
         </div>
         <div class="menu-grid">
           <button class="big-btn blue menu-btn" id="btnMenuEnd" type="button">🏠 Main Menu</button>
-          <button class="big-btn green menu-btn" id="btnPlayAgain" type="button">🔄 Play Again!</button>
+          <button class="big-btn green menu-btn" id="btnPlayAgain" type="button">🔄 Retry Level</button>
         </div>
+        <button class="reset-link" id="btnLevelsEnd" type="button" style="margin-top:6px;">🗺️ Choose Another Level</button>
       </div>
     </div>
   </div>
@@ -3838,21 +3839,35 @@
 
       function finishGame(won, timedOut = false) {
         state.mode = 'end';
+        clearAllInputs();
         saveBest(state.bank);
         const best = loadBest();
+        const w = getWorld();
+        const goalReached = w.dualTargets
+          ? (state.goalA >= w.dualTargets.a.goal && state.goalB >= w.dualTargets.b.goal)
+          : (state.levelSaved >= w.goalAmount);
         const stars = !won ? (state.bank >= 200 ? '⭐⭐' : '⭐') : (state.bank >= 950 ? '⭐⭐⭐' : '⭐⭐');
 
         document.getElementById('endEmoji').textContent = won ? '🏆👑' : (timedOut ? '⏱️🐷' : '🐷💪');
         document.getElementById('endStars').textContent = stars;
-        document.getElementById('endTitle').textContent = won ? 'Money-Saving Champion!' : (timedOut ? "Time's Up!" : 'Great Saving Try!');
-        document.getElementById('endDesc').textContent = won
-          ? 'You mastered saving, skipped impulse buys, and completed all 5 levels!'
-          : timedOut
-            ? `You ran out of time—but EVERY dollar in your Bank ($${state.bank}) stayed safe!`
-            : `Surprise bills bumped you out—but EVERY dollar in your Bank ($${state.bank}) stayed safe!`;
-        document.getElementById('endBank').textContent = `$${state.bank}`;
-        document.getElementById('endBonus').textContent = `$${state.totalBonus}`;
-        document.getElementById('endBest').textContent = `$${best}`;
+        document.getElementById('endTitle').textContent = won
+          ? 'Victory! Financial Quest Complete!'
+          : (timedOut ? "Time's Up — Try Again!" : 'Out of Hearts — Try Again!');
+
+        const goalNote = won
+          ? `You achieved the ${w.goalIcon} ${w.goalName} savings goal and mastered all 5 levels!`
+          : goalReached
+            ? `You reached the ${w.goalIcon} savings goal ($${state.levelSaved}), but didn't make it to the Goal Bank in time. Try again!`
+            : `Savings goal not reached yet (${MoneySystem.format(state.levelSaved)} / ${MoneySystem.format(w.goalAmount)}). Collect coins and bank them in Piggy Banks!`;
+        document.getElementById('endDesc').textContent = goalNote;
+
+        document.getElementById('endBank').textContent = MoneySystem.format(state.bank);
+        document.getElementById('endBonus').textContent = MoneySystem.format(state.totalBonus);
+        document.getElementById('endBest').textContent = MoneySystem.format(best);
+
+        const retryBtn = document.getElementById('btnPlayAgain');
+        retryBtn.textContent = won ? '🔄 Play Again!' : `🔄 Retry Level ${w.id}`;
+        retryBtn.onclick = () => startGame(won ? 0 : state.worldIdx);
 
         if (won) {
           Sound.win();
@@ -3876,6 +3891,7 @@
       document.getElementById('btnHowTo').addEventListener('click', () => openMenuSub('howToOverlay'));
       document.getElementById('btnLevels').addEventListener('click', () => openMenuSub('levelsOverlay'));
       document.getElementById('btnLevelsFromClear').addEventListener('click', () => openMenuSub('levelsOverlay'));
+      document.getElementById('btnLevelsEnd').addEventListener('click', () => openMenuSub('levelsOverlay'));
       document.getElementById('btnAbout').addEventListener('click', () => openMenuSub('aboutOverlay'));
 
       document.getElementById('btnBackHowTo').addEventListener('click', showMainMenu);
