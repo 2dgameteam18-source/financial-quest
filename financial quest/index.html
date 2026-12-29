@@ -849,6 +849,7 @@
         </div>
         <div class="pill hearts" id="hudHearts">❤️❤️❤️</div>
         <button class="round-btn" id="btnPause" type="button" title="Pause" aria-label="Pause">⏸️</button>
+        <button class="round-btn" id="btnRestartHud" type="button" title="Restart Current Level" aria-label="Restart Current Level">🔄</button>
         <button class="round-btn" id="btnMute" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
       </div>
     </div>
@@ -3753,6 +3754,9 @@
         updateHUD();
       }
 
+      function restartCurrentLevel() {
+        startGame(state.worldIdx);
+      }
       function togglePause() {
         if (state.mode === 'play') {
           clearAllInputs();
@@ -3862,7 +3866,8 @@
       document.getElementById('btnPlayHowTo').addEventListener('click', () => startGame(getNextPlayableLevel()));
       document.getElementById('btnPlayNextUnlocked').addEventListener('click', () => startGame(getNextPlayableLevel()));
       document.getElementById('btnPlayAgain').addEventListener('click', () => startGame(0));
-      document.getElementById('btnRestartPause').addEventListener('click', () => startGame(state.worldIdx));
+      document.getElementById('btnRestartPause').addEventListener('click', restartCurrentLevel);
+      document.getElementById('btnRestartHud').addEventListener('click', restartCurrentLevel);
 
       document.getElementById('btnHowTo').addEventListener('click', () => openMenuSub('howToOverlay'));
       document.getElementById('btnLevels').addEventListener('click', () => openMenuSub('levelsOverlay'));
